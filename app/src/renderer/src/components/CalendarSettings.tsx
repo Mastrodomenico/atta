@@ -28,7 +28,7 @@ let expanded = false
 
 export function CalendarSettings({ connect = false, access, onAccessChanged }: { connect?: boolean; access?: Access; onAccessChanged?(): void } = {}) {
   // Windows and Linux: calendars are pasted calendar links, connected and removed here (and in the first run)
-  const link = !!globalThis.window?.atta?.capabilities?.calendarLink
+  const link = !!globalThis.window?.yogurt?.capabilities?.calendarLink
   const [view, setView] = useState<Awaited<ReturnType<typeof window.yogurt.calendar.list>>>()
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(new Set<string>())

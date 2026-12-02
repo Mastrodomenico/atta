@@ -20,7 +20,7 @@ function lastSeen(at: number, now: number) {
 
 /** Settings → iPhone */
 export function PhoneSettings() {
-  return globalThis.window?.atta?.phone ? createElement(PhoneSection) : null
+  return globalThis.window?.yogurt?.phone ? createElement(PhoneSection) : null
 }
 
 /** pair the iPhone app with a code, see the paired phone, unpair it */
@@ -68,7 +68,7 @@ function PhoneSection() {
     : <div role="alert" data-testid="phone-network" className="phone-network">
       <TriangleAlert size={18} aria-hidden="true" />
       <div className="phone-network-copy">
-        {globalThis.window?.atta?.platform === 'darwin' ? <>
+        {globalThis.window?.yogurt?.platform === 'darwin' ? <>
           <p className="phone-network-title">{t('Atta needs Local Network access')}</p>
           <p className="phone-network-body">{t('Allow Atta in Local Network settings. If it isn’t listed, restart Atta.')}</p>
           <button type="button" data-settings-item data-testid="phone-network-settings" className="workspace-button" onClick={() => void window.yogurt.companion.openNetworkSettings().catch(() => {})}>{t('Open Privacy & Security settings')}</button>
