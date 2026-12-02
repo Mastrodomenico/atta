@@ -364,4 +364,4 @@ const api: YogurtApi = {
     },
   },
 }
-contextBridge.exposeInMainWorld('atta', api)
+contextBridge.exposeInMainWorld('yogurt', api)
