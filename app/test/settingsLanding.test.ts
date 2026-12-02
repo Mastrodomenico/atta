@@ -37,7 +37,7 @@ it('removes all Settings reveal flashes and keeps keyboard focus styling distinc
   expect(css).toContain('.settings-heading:focus,.settings-section-heading:focus { outline:none; }')
   expect(css).toContain('button.settings-row:focus-visible')
   expect(css).toContain('outline-offset:-2px')
-  expect(read('components/GranolaImport.tsx')).toContain("Sign in to Granola and Yogurt brings in your meetings.")
+  expect(read('components/GranolaImport.tsx')).toContain("Sign in to Granola and Atta brings in your meetings.")
 })
 it('uses the same flush disclosure geometry and theme hover tokens in light and dark', () => {
   const css=readFileSync(new URL('../src/renderer/src/setup.css',import.meta.url),'utf8')

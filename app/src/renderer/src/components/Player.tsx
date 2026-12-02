@@ -139,7 +139,7 @@ function MeetingPlayer({ id, tracks, openTranscript, ref, onTime, onPlaying, onB
   return (
     <div data-testid="player" className="transcript-player text-xs text-muted">
       {shown.map((tr) => (
-        <audio key={tr} data-testid={`player-audio-${tr}`} data-track={tr} preload="metadata" src={`atta-audio://${id}/${tr}`}
+        <audio key={tr} data-testid={`player-audio-${tr}`} data-track={tr} preload="metadata" src={`yogurt-audio://${id}/${tr}`}
           ref={(a) => { if (a) { els.current[tr] = a; owned.current.add(a) } else delete els.current[tr] }}
           onLoadedMetadata={e => {
             const track = e.currentTarget

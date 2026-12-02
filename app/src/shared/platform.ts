@@ -18,7 +18,7 @@ export type Capabilities = {
    */
   permissionPrompts: boolean
   /**
-   * Music and Spotify pause while a meeting records (AppleScript through atta-mac). Windows and Linux have no
+   * Music and Spotify pause while a meeting records (AppleScript through yogurt-mac). Windows and Linux have no
    * helper for it yet (their media sessions, MPRIS): nothing is paused there
    */
   mediaPause: boolean
@@ -26,7 +26,7 @@ export type Capabilities = {
 
 export function capabilities(platform: string): Capabilities {
   const mac = platform === 'darwin'
-  // Linux reads call names through AT-SPI, Windows through UI Automation (atta-system call-watch), the same WatchLine JSON as the Mac
+  // Linux reads call names through AT-SPI, Windows through UI Automation (yogurt-system call-watch), the same WatchLine JSON as the Mac
   return { calendar: true, calendarLink: !mac, callNames: mac || platform === 'linux' || platform === 'win32', permissionPrompts: mac, mediaPause: mac }
 }
 
@@ -45,13 +45,13 @@ export function platformOf(real: string, env: Record<string, string | undefined>
 }
 
 export type HelperKind = 'system' | 'audio' | 'mcp' | 'whisper' | 'parakeet'
-/** The helper programs in resources/bin. The Mac's system helper is atta-mac; on Windows and Linux it is atta-system. */
+/** The helper programs in resources/bin. The Mac's system helper is yogurt-mac; on Windows and Linux it is yogurt-system. */
 export function helperFile(kind: HelperKind, platform: string): string {
-  const base = { system: platform === 'darwin' ? 'atta-mac' : 'atta-system', audio: 'atta-audio', mcp: 'atta-mcp', whisper: 'whisper-server', parakeet: 'parakeet-server' }[kind]
+  const base = { system: platform === 'darwin' ? 'yogurt-mac' : 'yogurt-system', audio: 'yogurt-audio', mcp: 'yogurt-mcp', whisper: 'whisper-server', parakeet: 'parakeet-server' }[kind]
   return platform === 'win32' ? `${base}.exe` : base
 }
 
-/** Which helper lists the mics: atta-mac on a Mac; on Windows and Linux the recorder itself (atta-audio mic-devices, same JSON) */
+/** Which helper lists the mics: yogurt-mac on a Mac; on Windows and Linux the recorder itself (yogurt-audio mic-devices, same JSON) */
 export const micListHelper = (platform: string): HelperKind => (platform === 'darwin' ? 'system' : 'audio')
 
 /** The permissions this computer has: no calendar or names from calls means those are never asked for */

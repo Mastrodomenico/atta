@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 test('day arrows select dates, move the strip past its last day, and Today resets both', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-agenda-header-')),
+    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-agenda-header-')),
   } })
   try {
     const page = await app.firstWindow()

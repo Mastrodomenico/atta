@@ -42,38 +42,38 @@ function launch(env, messages, args = []) {
 const rpc = (id, method, params) => ({ jsonrpc: "2.0", id, method, params });
 const nowhere = { YOGURT_MCP_HELPER: here("no-such-helper") };
 
-test("a Mac: Yogurt in Applications, then the person's own Applications", () => {
+test("a Mac: Atta in Applications, then the person's own Applications", () => {
   assert.deepEqual(helperPlaces("darwin", {}, "/Users/sam"), [
-    "/Applications/Yogurt.app/Contents/Resources/bin/yogurt-mcp",
-    "/Users/sam/Applications/Yogurt.app/Contents/Resources/bin/yogurt-mcp",
+    "/Applications/Atta.app/Contents/Resources/bin/yogurt-mcp",
+    "/Users/sam/Applications/Atta.app/Contents/Resources/bin/yogurt-mcp",
   ]);
 });
 
-test("Windows: where Yogurt last said it is installed, then the usual folder", () => {
+test("Windows: where Atta last said it is installed, then the usual folder", () => {
   const env = {
     APPDATA: "C:\\Users\\sam\\AppData\\Roaming",
     LOCALAPPDATA: "C:\\Users\\sam\\AppData\\Local",
   };
   const read = (file) =>
-    file === "C:\\Users\\sam\\AppData\\Roaming\\Yogurt\\mcp-launch"
-      ? "D:\\Apps\\Yogurt\\Yogurt.exe\n"
+    file === "C:\\Users\\sam\\AppData\\Roaming\\Atta\\mcp-launch"
+      ? "D:\\Apps\\Atta\\Atta.exe\n"
       : undefined;
   assert.deepEqual(helperPlaces("win32", env, "C:\\Users\\sam", read), [
-    "D:\\Apps\\Yogurt\\resources\\bin\\yogurt-mcp.exe",
-    "C:\\Users\\sam\\AppData\\Local\\Programs\\Yogurt\\resources\\bin\\yogurt-mcp.exe",
+    "D:\\Apps\\Atta\\resources\\bin\\yogurt-mcp.exe",
+    "C:\\Users\\sam\\AppData\\Local\\Programs\\Atta\\resources\\bin\\yogurt-mcp.exe",
   ]);
   assert.deepEqual(helperPlaces("win32", env, "C:\\Users\\sam", () => undefined), [
-    "C:\\Users\\sam\\AppData\\Local\\Programs\\Yogurt\\resources\\bin\\yogurt-mcp.exe",
+    "C:\\Users\\sam\\AppData\\Local\\Programs\\Atta\\resources\\bin\\yogurt-mcp.exe",
   ]);
 });
 
 test("Linux: the copy the AppImage leaves in the profile folder", () => {
   assert.deepEqual(helperPlaces("linux", {}, "/home/sam"), [
-    "/home/sam/.config/Yogurt/bin/yogurt-mcp",
+    "/home/sam/.config/Atta/bin/yogurt-mcp",
   ]);
   assert.deepEqual(
     helperPlaces("linux", { XDG_CONFIG_HOME: "/data/config" }, "/home/sam"),
-    ["/data/config/Yogurt/bin/yogurt-mcp"],
+    ["/data/config/Atta/bin/yogurt-mcp"],
   );
 });
 
@@ -86,7 +86,7 @@ test("the profile folder follows YOGURT_USER_DATA, like the helper", () => {
 });
 
 test("the first place with a program wins, and YOGURT_MCP_HELPER replaces them all", () => {
-  const second = "/Users/sam/Applications/Yogurt.app/Contents/Resources/bin/yogurt-mcp";
+  const second = "/Users/sam/Applications/Atta.app/Contents/Resources/bin/yogurt-mcp";
   const find = (env, there) =>
     findHelper({
       platform: "darwin",
@@ -100,7 +100,7 @@ test("the first place with a program wins, and YOGURT_MCP_HELPER replaces them a
   assert.equal(find({ YOGURT_MCP_HELPER: "/opt/helper" }, [second]), undefined);
 });
 
-test("with Yogurt installed, the helper gets the arguments, the messages and the last word", async () => {
+test("with Atta installed, the helper gets the arguments, the messages and the last word", async () => {
   const { code, replies } = await launch(
     { YOGURT_MCP_HELPER: process.execPath },
     [
@@ -117,7 +117,7 @@ test("with Yogurt installed, the helper gets the arguments, the messages and the
   assert.equal(code, 7);
 });
 
-test("without Yogurt it still answers as Yogurt's server, with the app's own tool list", async () => {
+test("without Atta it still answers as Atta's server, with the app's own tool list", async () => {
   const { code, replies } = await launch(nowhere, [
     rpc(1, "initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "test", version: "1" } }),
     { jsonrpc: "2.0", method: "notifications/initialized" },
@@ -128,16 +128,16 @@ test("without Yogurt it still answers as Yogurt's server, with the app's own too
   ]);
   const { version } = JSON.parse(readFileSync(here("../package.json"), "utf8"));
   assert.deepEqual(replies, [
-    { jsonrpc: "2.0", id: 1, result: { protocolVersion: "2025-03-26", capabilities: { tools: {} }, serverInfo: { name: "yogurt", title: "Yogurt", version }, instructions: copy.instructions } },
+    { jsonrpc: "2.0", id: 1, result: { protocolVersion: "2025-03-26", capabilities: { tools: {} }, serverInfo: { name: "yogurt", title: "Atta", version }, instructions: copy.instructions } },
     { jsonrpc: "2.0", id: 2, result: { tools: copy.tools } },
     { jsonrpc: "2.0", id: 3, result: {} },
-    { jsonrpc: "2.0", id: 4, error: { code: -32601, message: "Yogurt doesn't do resources/list" } },
+    { jsonrpc: "2.0", id: 4, error: { code: -32601, message: "Atta doesn't do resources/list" } },
     { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Not JSON" } },
   ]);
   assert.equal(code, 0);
 });
 
-test("without Yogurt every tool says to install it, with the link", async () => {
+test("without Atta every tool says to install it, with the link", async () => {
   const { replies } = await launch(nowhere, [
     rpc(1, "tools/call", { name: "search", arguments: { query: "budget" } }),
   ]);

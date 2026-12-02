@@ -1,5 +1,5 @@
 #!/bin/sh
-# A new Yogurt for Mac, Windows and Linux: sh app/scripts/release.sh 0.3.0
+# A new Atta for Mac, Windows and Linux: sh app/scripts/release.sh 0.3.0
 # Sets the version, commits, tags v0.3.0 and pushes. GitHub Actions (.github/workflows/release.yml) builds all three,
 # signs and notarizes the Mac, and publishes one release once all three built; the download links and installed
 # copies pick it up from there.
@@ -8,7 +8,7 @@
 # signed, notarized Mac here (release-mac.sh), commits and pushes main (no tag), puts the Mac in a draft release at that
 # commit and starts release.yml to add Windows and Linux to the draft. Nothing is published: check the draft, then
 #   gh release edit v0.3.0 --draft=false --latest
-# Run it in a checkout no Yogurt from app/dist/ is running from (release-mac.sh rebuilds dist/ and the helpers).
+# Run it in a checkout no Atta from app/dist/ is running from (release-mac.sh rebuilds dist/ and the helpers).
 set -e
 cd "$(dirname "$0")/../.."
 VERSION="$1"
@@ -37,10 +37,10 @@ j.version = process.argv[1]; fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\
 ' "$VERSION"
 
 if [ "$MODE" != --mac-local ]; then
-  git commit -qm "Yogurt $VERSION" app/package.json
+  git commit -qm "Atta $VERSION" app/package.json
   git tag "v$VERSION"
   git push -q origin main "v$VERSION"
-  echo "Building Yogurt $VERSION: $REPO_URL/actions/workflows/release.yml"
+  echo "Building Atta $VERSION: $REPO_URL/actions/workflows/release.yml"
   if command -v gh >/dev/null; then
     sleep 15
     gh run watch --exit-status "$(gh run list --workflow release.yml --branch "v$VERSION" --limit 1 --json databaseId --jq '.[0].databaseId')" >/dev/null
@@ -54,14 +54,14 @@ trap 'git checkout -q app/package.json' EXIT
 sh app/scripts/release-mac.sh
 D=app/dist
 # only a notarized Developer ID build goes in a release
-xcrun stapler validate "$D/Yogurt-mac-arm64.dmg"
-codesign -dv "$D/mac-arm64/Yogurt.app" 2>&1 | grep -q 'TeamIdentifier=2JNSQVN3N8' || { echo "the app isn't signed with the Developer ID" >&2; exit 1; }
+xcrun stapler validate "$D/Atta-mac-arm64.dmg"
+codesign -dv "$D/mac-arm64/Atta.app" 2>&1 | grep -q 'TeamIdentifier=2JNSQVN3N8' || { echo "the app isn't signed with the Developer ID" >&2; exit 1; }
 trap - EXIT
-git commit -qm "Yogurt $VERSION" app/package.json
+git commit -qm "Atta $VERSION" app/package.json
 git push -q origin main
 SHA=$(git rev-parse HEAD)
-gh release create "v$VERSION" --draft --target "$SHA" --title "Yogurt $VERSION" --generate-notes \
-  "$D/Yogurt-mac-arm64.dmg" "$D/Yogurt-mac-arm64.dmg.blockmap" "$D/Yogurt-mac-arm64.zip" "$D/Yogurt-mac-arm64.zip.blockmap" "$D/latest-mac.yml"
+gh release create "v$VERSION" --draft --target "$SHA" --title "Atta $VERSION" --generate-notes \
+  "$D/Atta-mac-arm64.dmg" "$D/Atta-mac-arm64.dmg.blockmap" "$D/Atta-mac-arm64.zip" "$D/Atta-mac-arm64.zip.blockmap" "$D/latest-mac.yml"
 gh workflow run release.yml --ref main -f draft="v$VERSION"
 echo "Building Windows and Linux for the draft: $REPO_URL/actions/workflows/release.yml"
 sleep 15

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 test('the native clock accepts only a valid time and keeps an incomplete upload open', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'yogurt-upload-time-'))
+  const dir = mkdtempSync(join(tmpdir(), 'atta-upload-time-'))
   const file = join(dir, 'Planning.wav')
   const wav = Buffer.alloc(44 + 32000)
   wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8)

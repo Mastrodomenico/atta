@@ -32,7 +32,8 @@ export function createNotesModel(o: { engine: Engine; modelPath: () => string | 
   contextSize?: number
   /** let go of what must not sit in memory next to the model (whisper-server on a Mac with little memory) */
   beforeLoad?: () => Promise<void>
-}) {
+  /** summaries come from a remote provider (summaryProvider.ts): none is needed when no local model is downloaded */
+  remote?: () => boolean }) {
   let loaded: { path: string; contextSize: number } | undefined
   let loading: Promise<{ path: string; contextSize: number }> | undefined
   /** the text the model's sequence starts with (the first message of what it last read): what a read ahead builds on */
@@ -42,15 +43,17 @@ export function createNotesModel(o: { engine: Engine; modelPath: () => string | 
   const ensure = async (signal?: AbortSignal): Promise<{ path: string; contextSize: number }> => {
     signal?.throwIfAborted()
     const path = o.modelPath()
-    if (!path) throw new Error('No notes model yet')
-    if (loaded?.path === path) return loaded
+    if (!path && !o.remote?.()) throw new Error('No notes model yet')
+    // the remote provider has no file; the routing engine ignores what it is handed
+    const key = path ?? 'remote'
+    if (loaded?.path === key) return loaded
     held = ''
     loaded = undefined
     const t0 = performance.now()
-    loading ??= (async () => { await o.beforeLoad?.().catch((e) => console.error('letting go before the notes model loads failed', e)) })().then(() => o.engine.load(path, o.contextSize ?? CONTEXT, MIN_CONTEXT, signal)).then((r) => {
+    loading ??= (async () => { await o.beforeLoad?.().catch((e) => console.error('letting go before the notes model loads failed', e)) })().then(() => o.engine.load(key, o.contextSize ?? CONTEXT, MIN_CONTEXT, signal)).then((r) => {
       console.info('TIMING', `load ${((performance.now() - t0) / 1000).toFixed(1)} s`)
-      o.onLoaded?.(path)
-      return (loaded = { path, contextSize: r.contextSize })
+      if (path) o.onLoaded?.(path)
+      return (loaded = { path: key, contextSize: r.contextSize })
     }).finally(() => { loading = undefined })
     return loading
   }

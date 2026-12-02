@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 test('compact meeting labels stop at three first names and the note keeps every full name', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-e2e-')),
+    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-e2e-')),
   } })
   try {
     const page = await app.firstWindow()

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 const main = join(import.meta.dirname, '../out/main/index.js')
 
 async function launch(env: Record<string, string>) {
-  const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
+  const userData = mkdtempSync(join(tmpdir(), 'atta-e2e-'))
   const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
@@ -17,7 +17,7 @@ const fake = <T>(app: ElectronApplication, fn: string, arg?: unknown): Promise<T
   app.evaluate((_e, [fn, arg]) => (globalThis as unknown as Record<string, Record<string, (a?: unknown) => unknown>>).__fake__[fn as string](arg), [fn, arg] as const) as Promise<T>
 
 test('every meeting goes to one file and into a fresh Yogurt, with notes, transcript, audio and search; twice adds nothing', async () => {
-  const file = join(mkdtempSync(join(tmpdir(), 'yogurt-backup-')), 'Yogurt backup.zip')
+  const file = join(mkdtempSync(join(tmpdir(), 'atta-backup-')), 'Yogurt backup.zip')
   const a = await launch({ YOGURT_BACKUP_PATH: file })
   let id: string
   try {
@@ -70,7 +70,7 @@ test('every meeting goes to one file and into a fresh Yogurt, with notes, transc
 
 // the zip itself differs by computer (ditto on a Mac, JavaScript elsewhere): the round trip must hold on each
 test('@everywhere a backup restores into a fresh Yogurt on this computer, recordings too', async () => {
-  const file = join(mkdtempSync(join(tmpdir(), 'yogurt backup ü-')), 'Yogurt backup.zip')
+  const file = join(mkdtempSync(join(tmpdir(), 'atta backup ü-')), 'Yogurt backup.zip')
   const a = await launch({ YOGURT_BACKUP_PATH: file })
   let id: string
   try {
@@ -89,7 +89,7 @@ test('@everywhere a backup restores into a fresh Yogurt on this computer, record
 })
 
 test('import waits while a meeting records, and an unreadable file reports a retryable failure', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'yogurt-backup-'))
+  const dir = mkdtempSync(join(tmpdir(), 'atta-backup-'))
   const { app, page } = await launch({ YOGURT_BACKUP_PATH: join(dir, 'missing.zip') })
   try {
     await openFromCorner(page, 'settings-open', 'storage')
@@ -133,7 +133,7 @@ test('Settings shows rejected backup requests and allows retrying', async () => 
 })
 
 test('a copy of each meeting goes to a chosen folder, and earlier meetings on request', async () => {
-  const folder = mkdtempSync(join(tmpdir(), 'yogurt-auto-export-'))
+  const folder = mkdtempSync(join(tmpdir(), 'atta-auto-export-'))
   const { app, page } = await launch({ YOGURT_AUTO_EXPORT_PATH: folder })
   try {
     await fake(app, 'manyMeetings', { n: 2, clean: true })

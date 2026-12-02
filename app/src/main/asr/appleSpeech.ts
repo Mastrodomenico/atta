@@ -72,7 +72,7 @@ export const speechDisagrees = (locale: string, detected: string | null | undefi
 }
 
 export type SpeechLocales = { available: boolean; supported: string[]; installed: string[] }
-/** atta-audio speech-locales: what the Mac's speech can do; nothing where it can't (an older macOS, an Intel Mac) */
+/** yogurt-audio speech-locales: what the Mac's speech can do; nothing where it can't (an older macOS, an Intel Mac) */
 export function readSpeechLocales(binary: string): Promise<SpeechLocales> {
   return new Promise((resolve) => {
     execFile(binary, ['speech-locales'], { timeout: 20_000 }, (err, stdout) => {
@@ -85,7 +85,7 @@ export function readSpeechLocales(binary: string): Promise<SpeechLocales> {
     })
   })
 }
-/** atta-audio speech-install LOCALE: Apple's model for that locale, downloaded once (true once it is there) */
+/** yogurt-audio speech-install LOCALE: Apple's model for that locale, downloaded once (true once it is there) */
 export function installSpeechLocale(binary: string, locale: string): Promise<boolean> {
   return new Promise((resolve) => {
     execFile(binary, ['speech-install', locale], { timeout: 15 * 60_000 }, (err, stdout) => {

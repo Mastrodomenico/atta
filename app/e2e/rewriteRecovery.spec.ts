@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
 async function launch() {
-  const userData = mkdtempSync(join(tmpdir(), 'yogurt-rewrite-')), out = join(userData, 'export.md')
+  const userData = mkdtempSync(join(tmpdir(), 'atta-rewrite-')), out = join(userData, 'export.md')
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
     ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, YOGURT_EXPORT_PATH: out, YOGURT_FAKE_LLM_MS: '2',
   } })
@@ -23,7 +23,7 @@ async function launch() {
   await page.getByTestId('past-note').click()
   await expect(page.getByTestId('note-enhanced')).toBeVisible()
   const id = (await page.evaluate(() => window.yogurt.nav.current())).slice('/note/'.length)
-  const db = new DatabaseSync(join(userData, 'yogurt.db'), { timeout: 5000 })
+  const db = new DatabaseSync(join(userData, 'atta.db'), { timeout: 5000 })
   return { app, page, id, db, out }
 }
 const fail = (db: DatabaseSync) => db.exec("CREATE TRIGGER test_rewrite_failure BEFORE INSERT ON notes BEGIN SELECT RAISE(FAIL, 'rewrite save failed'); END")
@@ -50,7 +50,7 @@ test('a failed rewrite keeps the previous edited Enhanced note visible, copyable
     await page.getByTestId('share-button').click()
     await page.getByTestId('share-copy-summary').click()
     await expect(page.getByTestId('share-said')).toHaveText('Copied')
-    expect(await app.evaluate(() => (globalThis as unknown as { __copied: string }).__copied)).toBe(`${prior}\n\nRecorded with Yogurt · yogurt.so`)
+    expect(await app.evaluate(() => (globalThis as unknown as { __copied: string }).__copied)).toBe(`${prior}\n\nRecorded with Yogurt · atta.so`)
     await page.getByTestId('share-button').click()
     await page.getByTestId('share-export').click()
     await expect(page.getByTestId('share-said')).toHaveText('Saved')

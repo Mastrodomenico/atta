@@ -245,7 +245,7 @@ export type YogurtApi = {
     /** the file just exported, in Finder */
     show(): void
   }
-  /** a meeting's recording, played at atta-audio://<meetingId>/<track> */
+  /** a meeting's recording, played at yogurt-audio://<meetingId>/<track> */
   audioUpload: {
     pick(): Promise<AudioUploadFile | null>
     inspect(token: string): Promise<number>
@@ -340,7 +340,7 @@ export type YogurtApi = {
   settings: {
     /** myName: what the person is called in meetings (their Mac's full name, macName, when they never changed it) */
     setDetectMeetingsAutomatically(on: boolean): Promise<void>
-    get(): Promise<{ detectMeetingsAutomatically: boolean; theme: Theme; openAtLogin: boolean; showInMenuBar: boolean; showNextMeeting: boolean; showRecordingPill: boolean; appVisibility: AppVisibility; /** the language picked; '' follows the Mac */ language: string; /** the language in use */ locale: string; /** the Mac's language, among Atta's */ systemLocale: string; myName: string; macName: string; /** a recording stops by itself when its call ends (off: ask first) */ stopWhenCallEnds: boolean; recordingReminder: boolean; liveTranscript: boolean; transcriptionTiming: TranscriptionTiming; summaryTiming: SummaryTiming; includeRecordingCredit: boolean; /** Settings → Beta: which of the things still being worked on are switched on */ beta: Record<import('./beta').BetaKey, boolean>; keepRecordings: boolean; /** personal jargon, spelled as typed */ jargon: string[]; /** the language people speak in meetings */ spoken: import('./spoken').Spoken; /** default summary language; '' follows the meeting */ summaryLanguage: string }>
+    get(): Promise<{ detectMeetingsAutomatically: boolean; theme: Theme; openAtLogin: boolean; showInMenuBar: boolean; showNextMeeting: boolean; showRecordingPill: boolean; appVisibility: AppVisibility; /** the language picked; '' follows the Mac */ language: string; /** the language in use */ locale: string; /** the Mac's language, among Atta's */ systemLocale: string; myName: string; macName: string; /** a recording stops by itself when its call ends (off: ask first) */ stopWhenCallEnds: boolean; recordingReminder: boolean; liveTranscript: boolean; transcriptionTiming: TranscriptionTiming; summaryTiming: SummaryTiming; includeRecordingCredit: boolean; /** Settings → Beta: which of the things still being worked on are switched on */ beta: Record<import('./beta').BetaKey, boolean>; keepRecordings: boolean; /** personal jargon, spelled as typed */ jargon: string[]; /** the language people speak in meetings */ spoken: import('./spoken').Spoken; /** default summary language; '' follows the meeting */ summaryLanguage: string; /** where summaries come from: the local model or the person's OpenAI-compatible service */ summaryProvider: 'local' | 'remote'; summaryBaseUrl: string; summaryModel: string; /** an API key is saved (the key itself stays in the keychain) */ summaryKeySet: boolean }>
     /** blank goes back to the Mac's full name */
     setName(name: string): Promise<void>
     setTheme(v: Theme): Promise<void>
@@ -363,6 +363,10 @@ export type YogurtApi = {
     /** the interface language ('' follows the Mac); gives back the one now in use */
     setLanguage(id: string): Promise<string>
     setSummaryLanguage(id: string): Promise<void>
+    /** Settings → Summary → AI provider: the mode, the service's address and model, and its API key (blank removes the key) */
+    setSummaryProvider(v: { provider?: 'local' | 'remote'; baseUrl?: string; model?: string; apiKey?: string }): Promise<void>
+    /** asks the service for one word; ok: it answered. v: what to try (falls back to what is saved) */
+    testSummaryProvider(v?: { baseUrl?: string; model?: string; apiKey?: string }): Promise<{ ok: boolean; error?: string }>
     /** every window hears the language change, wherever it was picked */
     onLanguage(cb: (locale: string) => void): () => void
     /** English only or Multi-language: the meeting being recorded and the next ones */

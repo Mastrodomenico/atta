@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({
   handlers: new Map<string, (...args: any[]) => void>(),
 }))
 vi.mock('electron', () => ({
-  app: { name: 'Yogurt' },
+  app: { name: 'Atta' },
   Menu: {
     buildFromTemplate: (template: MenuItemConstructorOptions[]) => { state.templates.push(template); return template },
     setApplicationMenu: vi.fn(),
@@ -27,7 +27,7 @@ beforeEach(() => { state.templates.length = 0; state.handlers.clear() })
 it('documents the native sidebar shortcut and names the action for the current state', () => {
   const toggle = vi.fn()
   for (const [open, label, enabled] of [[true, 'Hide Sidebar', true], [false, 'Show Sidebar', true], [null, 'Show Sidebar', false]] as const) {
-    expect(sidebarItem(appMenuTemplate('Yogurt', { open, toggle }))).toMatchObject({
+    expect(sidebarItem(appMenuTemplate('Atta', { open, toggle }))).toMatchObject({
       label, enabled, accelerator: 'Control+Command+S',
     })
   }
@@ -72,9 +72,9 @@ it('offers reopen shortcuts only while the main window is hidden, without changi
   expect(shortcuts()).toEqual([]) // The renderer keeps its existing shortcuts while visible.
 })
 
-it('Quit (the menu, Cmd+Q, Ctrl+Q) is the person quitting, so an AI app won\'t start Yogurt again (#147)', () => {
+it('Quit (the menu, Cmd+Q, Ctrl+Q) is the person quitting, so an AI app won\'t start Atta again (#147)', () => {
   for (const [os, accelerator] of [['darwin', 'Command+Q'], ['win32', 'Ctrl+Q'], ['linux', 'Ctrl+Q']] as const) {
-    const item = appMenuTemplate('Yogurt', undefined, undefined, os).flatMap(i => Array.isArray(i.submenu) ? i.submenu : []).find(i => i.id === 'quit')!
+    const item = appMenuTemplate('Atta', undefined, undefined, os).flatMap(i => Array.isArray(i.submenu) ? i.submenu : []).find(i => i.id === 'quit')!
     expect(item).toMatchObject({ accelerator })
     expect(item.role).toBeUndefined()
     quitByUser.mockClear()
@@ -87,7 +87,7 @@ describe('Windows and Linux', () => {
   const all = (template: MenuItemConstructorOptions[]) => template.flatMap(item => Array.isArray(item.submenu) ? item.submenu : [])
   it("have no app menu or the Mac's own items, and use Ctrl", () => {
     for (const os of ['win32', 'linux']) {
-      const template = appMenuTemplate('Yogurt', { open: true, toggle: vi.fn() }, vi.fn(), os)
+      const template = appMenuTemplate('Atta', { open: true, toggle: vi.fn() }, vi.fn(), os)
       expect(template.map(item => item.label)).toEqual(['File', 'Edit', 'View', 'Window'])
       const roles = all(template).map(item => item.role).filter(Boolean)
       for (const mac of ['about', 'services', 'hide', 'hideOthers', 'unhide', 'front', 'zoom']) expect(roles).not.toContain(mac)

@@ -117,7 +117,7 @@ describe.skipIf(process.platform === 'win32')('whisper server', () => {
   })
 
   // #127: quitting killed a whisper-server still loading; that kill was taken for a graphics driver crash
-  it('killed by Yogurt while loading (quitting) is not a graphics card failure', async () => {
+  it('killed by Atta while loading (quitting) is not a graphics card failure', async () => {
     const bin = fakeBinary(1500)
     const args = () => JSON.parse(readFileSync(join(bin, '../args'), 'utf8')) as string[]
     const off = vi.fn()
@@ -439,7 +439,7 @@ describe('pid file', () => {
 
   it('kills a left-over whisper-server and removes the file', () => {
     const f = pidFile(); writeFileSync(f, '4242')
-    const r = rig({ 4242: '/Applications/Yogurt.app/Contents/Resources/bin/whisper-server' })
+    const r = rig({ 4242: '/Applications/Atta.app/Contents/Resources/bin/whisper-server' })
     killStale(f, r.deps)
     expect(r.killed).toEqual([4242])
     expect(existsSync(f)).toBe(false)

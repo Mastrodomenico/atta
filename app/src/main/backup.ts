@@ -148,7 +148,7 @@ const cleanup = (dir: string) => rm(dir, { recursive: true, force: true }).catch
 
 /** Everything to one zip: a snapshot of the database (safe while Atta runs), each meeting's recordings, and a manifest */
 export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; out: string; appVersion: string; now?: number; showRecordingPill?: boolean }): Promise<{ meetings: number }> {
-  const work = await mkdtemp(join(tmpdir(), 'atta-export-'))
+  const work = await mkdtemp(join(tmpdir(), 'yogurt-export-'))
   let staging: string | undefined
   try {
     const file = join(work, 'atta.db')
@@ -179,7 +179,7 @@ export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; o
     await writeFile(join(work, 'manifest.json'), JSON.stringify(manifest, null, 2))
     // Keep the previous backup until its replacement is complete. Stage beside the
     // destination so the final rename stays atomic, including on an external disk.
-    staging = await mkdtemp(join(dirname(o.out), '.atta-backup-'))
+    staging = await mkdtemp(join(dirname(o.out), '.yogurt-backup-'))
     const archive = join(staging, 'backup.zip')
     await pack(work, archive)
     await rename(archive, o.out)
@@ -201,7 +201,7 @@ export async function importBackup(o: { db: DatabaseSync; meetingsDir: string; z
   const copied: string[] = []
   let from: DatabaseSync | undefined
   try {
-    work = await mkdtemp(join(tmpdir(), 'atta-import-'))
+    work = await mkdtemp(join(tmpdir(), 'yogurt-import-'))
     // Extraction can fail for disk or permission errors; that does not prove the archive is invalid.
     await unpack(o.zip, work)
     let manifest: string

@@ -151,7 +151,7 @@ it('explains the English and after-meeting language models on a slower computer'
   const installed = { asr: base, asrMulti: small, smallerAsr: [base] }
   expect(purposeOf(base, installed)).toBe('Transcribes English.')
   expect(purposeOf(small, installed)).toBe('Transcribes other languages after the meeting.')
-  expect(purposeOf(turbo, installed)).toBe('A transcription model Yogurt isn’t using.')
+  expect(purposeOf(turbo, installed)).toBe('A transcription model Atta isn’t using.')
 })
 it('describes Whisper alone accurately, including deferred transcription and disabled Parakeet', () => {
   expect(purposeOf(turbo)).toBe('Transcribes your meetings.')

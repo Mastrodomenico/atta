@@ -226,7 +226,7 @@ it.each(['repeated cursor', 'missing cursor', 'unsplittable range'])('refuses pa
     meetings: [], ...(broken === 'repeated cursor' ? { next_cursor: 'same' }
       : broken === 'missing cursor' ? { has_more: true } : { completion_status: 'incomplete' }),
   } }))
-  await expect(f.items()).rejects.toThrow("Yogurt couldn't read Granola's response")
+  await expect(f.items()).rejects.toThrow("Atta couldn't read Granola's response")
   expect(f.queries.length).toBeLessThan(50)
   if (broken === 'repeated cursor') expect(f.queries).toHaveLength(2)
   if (broken === 'missing cursor') expect(f.queries).toHaveLength(1)

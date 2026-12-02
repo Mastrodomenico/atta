@@ -10,7 +10,7 @@ const main = join(import.meta.dirname, '../out/main/index.js')
 const PARAKEET = 'ggml-parakeet-tdt-0.6b-v3-q8_0.bin', BASE = 'ggml-base-q5_1.bin', TURBO = 'ggml-large-v3-turbo-q5_0.bin'
 
 const platforms = process.platform === 'darwin' ? ['darwin', 'win32', 'linux'] : [process.platform]
-async function launch(env: Record<string, string> = {}, profile = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))) {
+async function launch(env: Record<string, string> = {}, profile = mkdtempSync(join(tmpdir(), 'atta-e2e-'))) {
   const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
@@ -78,7 +78,7 @@ test(`@everywhere on ${platform}: a parakeet-server that will not start is no se
 }
 
 test('the hidden setting ("asr": "whisper" in settings.json) does the same as the kill switch', async () => {
-  const profile = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
+  const profile = mkdtempSync(join(tmpdir(), 'atta-e2e-'))
   writeFileSync(join(profile, 'settings.json'), JSON.stringify({ asr: 'whisper' }))
   const { app } = await launch({}, profile)
   try {
@@ -90,7 +90,7 @@ test('the hidden setting ("asr": "whisper" in settings.json) does the same as th
 
 test('an install from before Parakeet opens on the whisper it has, fetches Parakeet in the background, and uses it from then on', async () => {
   // a profile as an earlier version left it: turbo downloaded and checked
-  const profile = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
+  const profile = mkdtempSync(join(tmpdir(), 'atta-e2e-'))
   mkdirSync(join(profile, 'models', 'asr'), { recursive: true })
   writeFileSync(model(profile, TURBO), 'fake'); writeFileSync(model(profile, TURBO) + '.ok', 'FAKE')
   const { app, page } = await launch({}, profile)

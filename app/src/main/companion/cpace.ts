@@ -106,5 +106,5 @@ const hkdf = (isk: Uint8Array, label: string) => new Uint8Array(hkdfSync('sha512
 
 /** The keys for the pairing boxes: HKDF-SHA-512, empty salt, 32 bytes each. */
 export function pairKeys(isk: Uint8Array): { toPhone: Uint8Array; toDesktop: Uint8Array; confirm: Uint8Array } {
-  return { toPhone: hkdf(isk, 'atta pair to-phone'), toDesktop: hkdf(isk, 'atta pair to-desktop'), confirm: hkdf(isk, 'atta pair confirm') }
+  return { toPhone: hkdf(isk, 'yogurt pair to-phone'), toDesktop: hkdf(isk, 'yogurt pair to-desktop'), confirm: hkdf(isk, 'yogurt pair confirm') }
 }

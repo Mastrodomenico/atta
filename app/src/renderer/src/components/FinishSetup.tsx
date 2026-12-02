@@ -75,8 +75,8 @@ export function FinishSetup({ onOpenChange }: { onOpenChange?: (open: boolean) =
         if (revision === readRevision.current) { setItems(missing(s, kinds())); setOpen(true) }
       }, () => {})
     }
-    window.addEventListener('atta:finish-setup', show)
-    return () => window.removeEventListener('atta:finish-setup', show)
+    window.addEventListener('yogurt:finish-setup', show)
+    return () => window.removeEventListener('yogurt:finish-setup', show)
   }, [])
   useLayoutEffect(() => {
     const el = panel.current

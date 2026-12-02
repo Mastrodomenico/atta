@@ -11,7 +11,7 @@ const names = (icon: Locator) => icon.evaluate(el => [el, ...Array.from(el.query
 
 for (const theme of ['light', 'dark'] as const) test(`sidebar icon scope and motion in ${theme}`, async ({}, testInfo) => {
   test.setTimeout(180000)
-  const userData = mkdtempSync(join(tmpdir(), 'yogurt-icons-'))
+  const userData = mkdtempSync(join(tmpdir(), 'atta-icons-'))
   writeFileSync(join(userData, 'settings.json'), JSON.stringify({ theme }))
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
     ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_UPDATE: '999.0.0', YOGURT_USER_DATA: userData,

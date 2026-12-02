@@ -57,5 +57,5 @@ jobs:
           done
           # Discord: 256 characters for a title, 4,096 for the text; nobody is pinged by an @name
           jq -n --arg title "$TITLE" --arg text "$TEXT" --arg link "$link" --arg version "$version" \
-            '{embeds: [{title: $title[0:256], description: (($text | if . == "" then "" else . + "\n\n" end) + "[Read more](\($link))")[0:4096], url: $link, color: 7094756, footer: {text: "Yogurt \($version)"}}], allowed_mentions: {parse: []}}' \
+            '{embeds: [{title: $title[0:256], description: (($text | if . == "" then "" else . + "\n\n" end) + "[Read more](\($link))")[0:4096], url: $link, color: 7094756, footer: {text: "Atta \($version)"}}], allowed_mentions: {parse: []}}' \
             | curl -sS --fail-with-body -H 'Content-Type: application/json' -d @- "$WEBHOOK"

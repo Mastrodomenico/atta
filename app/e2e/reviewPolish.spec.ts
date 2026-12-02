@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 async function launch(permissions = false, env: Record<string, string> = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'yogurt-polish-'))
+  const dir = mkdtempSync(join(tmpdir(), 'atta-polish-'))
   writeFileSync(join(dir, 'settings.json'), JSON.stringify({ welcomed: true, introSeen: true }))
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
     ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: dir,

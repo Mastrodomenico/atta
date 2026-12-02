@@ -6,7 +6,7 @@ import { join } from 'node:path'
 const before = process.env.YOGURT_UI_REVIEW === 'before'
 const main = join(import.meta.dirname, '../out/main/index.js')
 const launch = (onboarding = false) => electron.launch({ args: [main], env: {
-  ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-approved-studies-')),
+  ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-approved-studies-')),
   ...(onboarding ? { YOGURT_FAKE_PERMISSIONS: 'unknown', YOGURT_FAKE_CALENDAR: 'notDetermined' } : {}),
 } })
 

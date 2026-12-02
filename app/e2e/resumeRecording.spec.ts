@@ -20,7 +20,7 @@ async function launch(profile: string, env: Record<string, string> = {}) {
 }
 
 test('Stop summarizing preserves a saved rewrite and the header label stays still on hover and focus', async () => {
-  const { app, page } = await launch(mkdtempSync(join(tmpdir(), 'yogurt-summary-stop-')), { YOGURT_FAKE_LLM_MS: '120' })
+  const { app, page } = await launch(mkdtempSync(join(tmpdir(), 'atta-summary-stop-')), { YOGURT_FAKE_LLM_MS: '120' })
   try {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     const id = await app.evaluate(async () => (await (globalThis as unknown as { __fake__: { chatMeetings(): Promise<string[]> } }).__fake__.chatMeetings())[0])
@@ -84,7 +84,7 @@ test('Stop summarizing preserves a saved rewrite and the header label stays stil
 
 test('a finished note resumes after reopening, preserves original data, confirms edited Summary, and appends audio', async () => {
   test.setTimeout(90_000)
-  const profile = mkdtempSync(join(tmpdir(), 'yogurt-resume-'))
+  const profile = mkdtempSync(join(tmpdir(), 'atta-resume-'))
   let { app, page } = await launch(profile)
   try {
     await page.locator('#workspace-actions').getByRole('button', { name: 'Record', exact: true }).click()
@@ -156,7 +156,7 @@ test('a finished note resumes after reopening, preserves original data, confirms
 })
 
 test('Stop offers Stop summarizing and Generate summary before recording resumes', async () => {
-  const profile = mkdtempSync(join(tmpdir(), 'yogurt-resume-writing-'))
+  const profile = mkdtempSync(join(tmpdir(), 'atta-resume-writing-'))
   const { app, page } = await launch(profile, { YOGURT_FAKE_LLM_MS: '120' })
   try {
     await page.locator('#workspace-actions').getByRole('button', { name: 'Record', exact: true }).click()
@@ -219,7 +219,7 @@ test('Stop offers Stop summarizing and Generate summary before recording resumes
 
 
 test('queued summaries offer Stop and completed, unsuccessful or empty summaries offer Resume', async () => {
-  const { app, page } = await launch(mkdtempSync(join(tmpdir(), 'yogurt-summary-states-')))
+  const { app, page } = await launch(mkdtempSync(join(tmpdir(), 'atta-summary-states-')))
   try {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const id = await app.evaluate(() => (globalThis as unknown as { __fake__: { bigMeeting(n: number): string } }).__fake__.bigMeeting(10))

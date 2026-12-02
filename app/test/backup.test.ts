@@ -23,7 +23,7 @@ const stores: Store[] = []
 beforeEach(() => vi.resetAllMocks())
 const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'yogurt-backup-')); dirs.push(d); return d }
 function fresh(): Store {
-  const s = openStore(join(tmp(), 'yogurt.db'))
+  const s = openStore(join(tmp(), 'atta.db'))
   stores.push(s)
   return s
 }
@@ -222,7 +222,7 @@ describe('backup file', { timeout: 60_000 }, () => {
     await exportBackup({ db: s.db, meetingsDir: tmp(), out, appVersion: '1' })
     const look = tmp()
     await unpack(out, look)
-    const db = new DatabaseSync(join(look, 'yogurt.db'))
+    const db = new DatabaseSync(join(look, 'atta.db'))
     const names = (db.prepare("SELECT name FROM sqlite_master WHERE name LIKE 'companion_%'").all() as Array<{ name: string }>).map((r) => r.name)
     expect(names).toEqual([])
     expect(db.prepare('SELECT id FROM meetings').all().map((r) => r.id)).toEqual([m.id])
@@ -249,7 +249,7 @@ describe('backup file', { timeout: 60_000 }, () => {
   })
 
   it.each([false, true])('keeps an existing backup and the original export error even if cleanup fails: %s', async (cleanupFails) => {
-    const s = fresh(), dest = tmp(), out = join(dest, 'Yogurt backup.zip')
+    const s = fresh(), dest = tmp(), out = join(dest, 'Atta backup.zip')
     fill(s, 'New meeting', 'new')
     const original = Buffer.from('previous backup bytes that must survive')
     writeFileSync(out, original)
@@ -261,7 +261,7 @@ describe('backup file', { timeout: 60_000 }, () => {
     if (cleanupFails) vi.mocked(rm).mockRejectedValueOnce(new Error('cleanup denied'))
     await expect(exportBackup({ db: s.db, meetingsDir: tmp(), out, appVersion: '1.2.3' })).rejects.toThrow('ENOSPC')
     expect(readFileSync(out)).toEqual(original)
-    expect(readdirSync(dest)).toEqual(['Yogurt backup.zip'])
+    expect(readdirSync(dest)).toEqual(['Atta backup.zip'])
   })
 
   it.each([false, true])('round-trips the recording pill preference (%s) in the archive', async showRecordingPill => {
@@ -272,21 +272,21 @@ describe('backup file', { timeout: 60_000 }, () => {
   })
 
   it('successfully replaces the same backup path with a complete, importable archive', async () => {
-    const s = fresh(), dest = tmp(), out = join(dest, 'Yogurt backup.zip'), recordings = tmp()
+    const s = fresh(), dest = tmp(), out = join(dest, 'Atta backup.zip'), recordings = tmp()
     const first = fill(s, 'First meeting', 'first')
     await exportBackup({ db: s.db, meetingsDir: recordings, out, appVersion: '1.2.3', now: 1 })
     const original = readFileSync(out)
     const second = fill(s, 'Second meeting', 'second')
     expect(await exportBackup({ db: s.db, meetingsDir: recordings, out, appVersion: '1.2.3', now: 2 })).toEqual({ meetings: 2 })
     expect(readFileSync(out)).not.toEqual(original)
-    expect(readdirSync(dest)).toEqual(['Yogurt backup.zip'])
+    expect(readdirSync(dest)).toEqual(['Atta backup.zip'])
     const restored = fresh()
     expect(await importBackup({ db: restored.db, meetingsDir: tmp(), zip: out })).toEqual({ ok: true, added: 2, skipped: 0 })
     expect(restored.meeting(first.id)?.title).toBe('First meeting')
     expect(restored.meeting(second.id)?.title).toBe('Second meeting')
   })
 
-  it('exports the database, the recordings and a manifest to one zip, and imports it into an empty Yogurt', async () => {
+  it('exports the database, the recordings and a manifest to one zip, and imports it into an empty Atta', async () => {
     const a = fresh(), aDir = tmp()
     const m = fill(a, 'Weekly sync', 'budget')
     mkdirSync(join(aDir, m.id), { recursive: true })
@@ -294,13 +294,13 @@ describe('backup file', { timeout: 60_000 }, () => {
     mkdirSync(join(aDir, m.id, 'original'))
     writeFileSync(join(aDir, m.id, 'original', 'me-source-hash.m4a'), 'retained full-quality voice')
     writeFileSync(join(aDir, m.id, 'them.live.f32'), 'a scratch copy')
-    const out = join(tmp(), 'Yogurt backup.zip')
+    const out = join(tmp(), 'Atta backup.zip')
     expect(await exportBackup({ db: a.db, meetingsDir: aDir, out, appVersion: '1.2.3', now: 42 })).toEqual({ meetings: 1 })
 
     const look = tmp()
     await unpack(out, look)
     expect(JSON.parse(readFileSync(join(look, 'manifest.json'), 'utf8'))).toEqual({ format: BACKUP_FORMAT, app: '1.2.3', createdAt: 42, meetings: 1 })
-    expect(existsSync(join(look, 'yogurt.db'))).toBe(true)
+    expect(existsSync(join(look, 'atta.db'))).toBe(true)
     expect(readFileSync(join(look, 'meetings', m.id, 'me.m4a'), 'utf8')).toBe('my voice')
     expect(existsSync(join(look, 'meetings', m.id, 'them.live.f32'))).toBe(false)
 
@@ -324,7 +324,7 @@ describe('backup file', { timeout: 60_000 }, () => {
     writeFileSync(join(aDir, m.id, 'them.1.ogg'), 'opus part')
     writeFileSync(join(aDir, m.id, 'them.m4a'), 'aac voice')
     cross()
-    const out = join(tmp(), 'Yogurt backup.zip')
+    const out = join(tmp(), 'Atta backup.zip')
     await exportBackup({ db: a.db, meetingsDir: aDir, out, appVersion: '1', now: 1 })
     const b = fresh(), bDir = tmp()
     expect(await importBackup({ db: b.db, meetingsDir: bDir, zip: out })).toEqual({ ok: true, added: 1, skipped: 0 })
@@ -341,7 +341,7 @@ describe('backup file', { timeout: 60_000 }, () => {
     a.addToFolder(f.id, keep.id); a.addToFolder(f.id, gone.id)
     for (const m of [keep, gone]) { mkdirSync(join(aDir, m.id), { recursive: true }); writeFileSync(join(aDir, m.id, 'me.m4a'), 'voice') }
     a.trashMeeting(gone.id, 5)
-    const out = join(tmp(), 'Yogurt backup.zip')
+    const out = join(tmp(), 'Atta backup.zip')
     expect(await exportBackup({ db: a.db, meetingsDir: aDir, out, appVersion: '1', now: 1 })).toEqual({ meetings: 1 })
     const look = tmp()
     await unpack(out, look)
@@ -355,7 +355,7 @@ describe('backup file', { timeout: 60_000 }, () => {
     expect(a.meeting(gone.id)?.trashedAt).toBe(5)
   })
 
-  it('refuses a backup from a newer Yogurt and anything that is not a backup, adding nothing', async () => {
+  it('refuses a backup from a newer Atta and anything that is not a backup, adding nothing', async () => {
     const b = fresh(), bDir = tmp()
     const src = tmp()
     writeFileSync(join(src, 'manifest.json'), JSON.stringify({ format: BACKUP_FORMAT + 1, app: '9.0.0', createdAt: 1, meetings: 0 }))
@@ -370,7 +370,7 @@ describe('backup file', { timeout: 60_000 }, () => {
 
   it.each(['missing manifest', 'missing meeting table'])('identifies a proven invalid archive: %s', async (reason) => {
     const b = fresh(), src = tmp(), zip = join(tmp(), 'invalid.zip')
-    const db = new DatabaseSync(join(src, 'yogurt.db'))
+    const db = new DatabaseSync(join(src, 'atta.db'))
     db.exec('CREATE TABLE unrelated (value TEXT)')
     db.close()
     if (reason !== 'missing manifest') writeFileSync(join(src, 'manifest.json'), JSON.stringify({ format: BACKUP_FORMAT }))
@@ -383,7 +383,7 @@ describe('backup file', { timeout: 60_000 }, () => {
     const b = fresh(), bDir = tmp()
     const src = tmp()
     writeFileSync(join(src, 'manifest.json'), JSON.stringify({ format: BACKUP_FORMAT, app: '1.0.0', createdAt: 1, meetings: 1 }))
-    const bad = new DatabaseSync(join(src, 'yogurt.db'))
+    const bad = new DatabaseSync(join(src, 'atta.db'))
     bad.exec(`CREATE TABLE meetings (id TEXT PRIMARY KEY, title TEXT, started_at INTEGER, attendees TEXT, state TEXT);
       CREATE TABLE segments (id INTEGER PRIMARY KEY, meeting_id TEXT, track TEXT, start_ms INTEGER, end_ms INTEGER, text TEXT);
       INSERT INTO meetings VALUES ('m2', 'Broken', 2, '[]', 'done');

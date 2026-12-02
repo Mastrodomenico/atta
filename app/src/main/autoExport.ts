@@ -157,7 +157,7 @@ export function createAutoExporter(d: {
 
   /** a whole file or none: a syncing app never sees half of one */
   async function whole(file: string, put: (tmp: string) => Promise<void>) {
-    const tmp = join(dirname(file), `.${randomUUID()}.atta-tmp`)
+    const tmp = join(dirname(file), `.${randomUUID()}.yogurt-tmp`)
     try {
       await put(tmp)
       await rename(tmp, file)

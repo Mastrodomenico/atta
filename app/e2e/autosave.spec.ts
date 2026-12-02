@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
 async function launch(env: Record<string, string> = {}) {
-  const userData = mkdtempSync(join(tmpdir(), 'yogurt-autosave-'))
+  const userData = mkdtempSync(join(tmpdir(), 'atta-autosave-'))
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
@@ -16,7 +16,7 @@ async function launch(env: Record<string, string> = {}) {
   await page.getByTestId('past-note').click()
   await expect(page.getByTestId('note-enhanced')).toBeVisible()
   const id = (await page.evaluate(() => window.yogurt.nav.current())).slice('/note/'.length)
-  const db = new DatabaseSync(join(userData, 'yogurt.db'), { timeout: 5000 })
+  const db = new DatabaseSync(join(userData, 'atta.db'), { timeout: 5000 })
   return { app, page, db, id }
 }
 const failWrites = (db: DatabaseSync) => db.exec("CREATE TRIGGER test_note_write_failure BEFORE INSERT ON notes BEGIN SELECT RAISE(FAIL, 'test note write failure'); END")
@@ -160,7 +160,7 @@ test('closing retains the renderer and last keystroke; failed quit returns to no
 })
 
 test('backup refuses unsaved text without replacing the previous archive; retry exports the exact latest note', async () => {
-  const out = join(mkdtempSync(join(tmpdir(), 'yogurt-autosave-backup-')), 'backup.zip')
+  const out = join(mkdtempSync(join(tmpdir(), 'atta-autosave-backup-')), 'backup.zip')
   const { app, page, db, id } = await launch({ YOGURT_BACKUP_PATH: out })
   try {
     await selectNoteVersion(page, 'mine')
@@ -185,9 +185,9 @@ test('backup refuses unsaved text without replacing the previous archive; retry 
     await page.getByTestId('settings-nav-storage').click()
     await page.getByTestId('backup-export').click()
     await expect(page.getByTestId('backup-said')).toContainText('Exported 1 meeting')
-    const unpacked = mkdtempSync(join(tmpdir(), 'yogurt-autosave-unpacked-'))
+    const unpacked = mkdtempSync(join(tmpdir(), 'atta-autosave-unpacked-'))
     execFileSync('/usr/bin/ditto', ['-x', '-k', out, unpacked])
-    const snapshot = new DatabaseSync(join(unpacked, 'yogurt.db'), { readOnly: true })
+    const snapshot = new DatabaseSync(join(unpacked, 'atta.db'), { readOnly: true })
     try { expect(snapshot.prepare('SELECT mine FROM notes WHERE meeting_id = ?').get(id)).toMatchObject({ mine: latest }) }
     finally { snapshot.close() }
   } finally { recoverWrites(db); db.close(); await app.close() }
@@ -268,7 +268,7 @@ test('an older save view arriving during new typing cannot replace the visible e
 })
 
 test('backup flushes a renderer-only draft after transport failure before invoking the export handler', async () => {
-  const out = join(mkdtempSync(join(tmpdir(), 'yogurt-transport-backup-')), 'backup.zip')
+  const out = join(mkdtempSync(join(tmpdir(), 'atta-transport-backup-')), 'backup.zip')
   const { app, page, db, id } = await launch({ YOGURT_BACKUP_PATH: out })
   try {
     expect((await page.evaluate(() => window.yogurt.backup.export())).ok).toBe(true)
@@ -309,9 +309,9 @@ test('backup flushes a renderer-only draft after transport failure before invoki
     await page.getByTestId('backup-export').click()
     await expect(page.getByTestId('backup-said')).toContainText('Exported 1 meeting')
     expect(await app.evaluate(() => (globalThis as unknown as { __backupCalls: number }).__backupCalls)).toBe(1)
-    const unpacked = mkdtempSync(join(tmpdir(), 'yogurt-transport-unpacked-'))
+    const unpacked = mkdtempSync(join(tmpdir(), 'atta-transport-unpacked-'))
     execFileSync('/usr/bin/ditto', ['-x', '-k', out, unpacked])
-    const snapshot = new DatabaseSync(join(unpacked, 'yogurt.db'), { readOnly: true })
+    const snapshot = new DatabaseSync(join(unpacked, 'atta.db'), { readOnly: true })
     try { expect(snapshot.prepare('SELECT mine FROM notes WHERE meeting_id = ?').get(id)).toMatchObject({ mine: latest }) }
     finally { snapshot.close() }
   } finally {

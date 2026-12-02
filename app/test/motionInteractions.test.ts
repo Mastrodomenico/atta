@@ -372,8 +372,8 @@ function watchRetryToast() {
 }
 
 it.each([
-  ['darwin', true, 'Appears while you record with Yogurt in the background.'],
-  ['darwin', false, 'Show Yogurt in the menu bar to hide the pill.'],
+  ['darwin', true, 'Appears while you record with Atta in the background.'],
+  ['darwin', false, 'Show Atta in the menu bar to hide the pill.'],
   ['win32', true, null], ['linux', true, null],
 ])('describes the pill switch on %s with menu bar visibility %s', async (os, showInMenuBar, description) => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
@@ -1558,10 +1558,10 @@ it('indexes transcription timing in Recording & notes in every language', async 
       const control = find(page, 'settings-transcription-timing')
       expect(control.props.value).toBe('live')
       expect(control.props['aria-describedby']).toBe('transcription-timing-description')
-      expect(find(page, 'transcription-timing-description').props.children).toBe(t('Yogurt transcribes while you record.'))
+      expect(find(page, 'transcription-timing-description').props.children).toBe(t('Atta transcribes while you record.'))
       const summary = find(page, 'settings-summary-timing')
       expect(summary.props.value).toBe('after-call')
-      expect(find(page, 'summary-timing-description').props.children).toBe(t('Yogurt writes a summary when the transcript is ready.'))
+      expect(find(page, 'summary-timing-description').props.children).toBe(t('Atta writes a summary when the transcript is ready.'))
     }
   } finally { setLanguage('en') }
 })

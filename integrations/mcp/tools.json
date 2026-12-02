@@ -4,7 +4,7 @@
     "2025-03-26",
     "2024-11-05"
   ],
-  "instructions": "Yogurt holds the person's meeting notes, transcripts and recordings on this computer. Use list_meetings or search to find a meeting, then get_meeting, get_transcript or get_audio. With changes allowed in Yogurt's Settings, it can also file and edit meetings, take notes of a call, and bring in meetings from other notes apps (create_meeting).",
+  "instructions": "Atta holds the person's meeting notes, transcripts and recordings on this computer. Use list_meetings or search to find a meeting, then get_meeting, get_transcript or get_audio. With changes allowed in Atta's Settings, it can also file and edit meetings, take notes of a call, and bring in meetings from other notes apps (create_meeting).",
   "tools": [
     {
       "name": "list_folders",
@@ -21,7 +21,7 @@
     },
     {
       "name": "list_meetings",
-      "description": "Meetings recorded in Yogurt, newest first: id, title, start and end (ISO times), people invited (attendees: name and email from the calendar), call app, and the folders it is in. Optional query finds meetings by words in their title, transcript or notes; optional folder keeps only that folder's meetings; optional person keeps only meetings with them.",
+      "description": "Meetings recorded in Atta, newest first: id, title, start and end (ISO times), people invited (attendees: name and email from the calendar), call app, and the folders it is in. Optional query finds meetings by words in their title, transcript or notes; optional folder keeps only that folder's meetings; optional person keeps only meetings with them.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -54,7 +54,7 @@
     },
     {
       "name": "get_meeting",
-      "description": "One meeting: its details, its attendees with their emails, the calendar event it is linked to (calendar_event: title, start, end, calendar; null when none), the folder Yogurt suggests for it (suggested_folder, null when none), the notes the person typed (myNotes) and Yogurt's written summary (Markdown).",
+      "description": "One meeting: its details, its attendees with their emails, the calendar event it is linked to (calendar_event: title, start, end, calendar; null when none), the folder Atta suggests for it (suggested_folder, null when none), the notes the person typed (myNotes) and Atta's written summary (Markdown).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -135,7 +135,7 @@
     },
     {
       "name": "ask",
-      "description": "Yogurt answers a question from the person's meetings itself, on this computer, with numbered sources ([1], [2]) naming the meeting and the moment. Optional folder or meeting_ids limit what it reads. Slower than search (it writes an answer); use it for questions that need meetings read and put together.",
+      "description": "Atta answers a question from the person's meetings itself, on this computer, with numbered sources ([1], [2]) naming the meeting and the moment. Optional folder or meeting_ids limit what it reads. Slower than search (it writes an answer); use it for questions that need meetings read and put together.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -184,7 +184,7 @@
     },
     {
       "name": "upcoming_meetings",
-      "description": "What is on the person's calendar for the rest of today and tomorrow, soonest first: event_id, title, start, end, calendar, meeting_link (the call's address, null when none), attendees, and meeting_id when Yogurt already has notes for it.",
+      "description": "What is on the person's calendar for the rest of today and tomorrow, soonest first: event_id, title, start, end, calendar, meeting_link (the call's address, null when none), attendees, and meeting_id when Atta already has notes for it.",
       "inputSchema": {
         "type": "object",
         "properties": {}
@@ -231,7 +231,7 @@
     },
     {
       "name": "get_settings",
-      "description": "Yogurt's settings that shape notes: the person's name, the interface language, the language spoken in meetings, the language summaries are written in, custom words spelled right in transcripts, when transcription and summaries run, whether recording stops when a call ends, and whether audio is kept.",
+      "description": "Atta's settings that shape notes: the person's name, the interface language, the language spoken in meetings, the language summaries are written in, custom words spelled right in transcripts, when transcription and summaries run, whether recording stops when a call ends, and whether audio is kept.",
       "inputSchema": {
         "type": "object",
         "properties": {}
@@ -244,7 +244,7 @@
     },
     {
       "name": "export_meeting",
-      "description": "A meeting as one Markdown document, exactly as Yogurt's Export Markdown saves it: title, date, people, the notes, and the transcript. side \"summary\" (default) uses Yogurt's summary, \"my_notes\" the person's own notes.",
+      "description": "A meeting as one Markdown document, exactly as Atta's Export Markdown saves it: title, date, people, the notes, and the transcript. side \"summary\" (default) uses Atta's summary, \"my_notes\" the person's own notes.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -418,7 +418,7 @@
     },
     {
       "name": "accept_folder_suggestion",
-      "description": "Files a meeting in the folder Yogurt suggests for it (get_meeting's suggested_folder).",
+      "description": "Files a meeting in the folder Atta suggests for it (get_meeting's suggested_folder).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -440,7 +440,7 @@
     },
     {
       "name": "dismiss_folder_suggestion",
-      "description": "Turns down the folder Yogurt suggests for a meeting, so it stops offering it.",
+      "description": "Turns down the folder Atta suggests for a meeting, so it stops offering it.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -659,7 +659,7 @@
     },
     {
       "name": "set_summary",
-      "description": "Replaces Yogurt's written summary of a meeting with this Markdown. It counts as the person's edit, so Yogurt won't rewrite it by itself.",
+      "description": "Replaces Atta's written summary of a meeting with this Markdown. It counts as the person's edit, so Atta won't rewrite it by itself.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -685,7 +685,7 @@
     },
     {
       "name": "rewrite_summary",
-      "description": "Has Yogurt write a meeting's summary again from its transcript and notes, like its Write again button, optionally with an instruction (\"shorter\", \"focus on decisions\"). It replaces the summary there is, and takes a while: get_meeting shows it once done.",
+      "description": "Has Atta write a meeting's summary again from its transcript and notes, like its Write again button, optionally with an instruction (\"shorter\", \"focus on decisions\"). It replaces the summary there is, and takes a while: get_meeting shows it once done.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -711,7 +711,7 @@
     },
     {
       "name": "start_recording",
-      "description": "Starts taking notes of a call now: Yogurt records the microphone and the call's sound on this computer and transcribes it. Optional title, or event_id (from upcoming_meetings) to take notes for that calendar event. Only one recording at a time. The person should have asked for it: everyone in the call should know they are recorded.",
+      "description": "Starts taking notes of a call now: Atta records the microphone and the call's sound on this computer and transcribes it. Optional title, or event_id (from upcoming_meetings) to take notes for that calendar event. Only one recording at a time. The person should have asked for it: everyone in the call should know they are recorded.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -790,7 +790,7 @@
     },
     {
       "name": "set_custom_words",
-      "description": "Sets the custom words Yogurt spells right in transcripts and notes (names, products, acronyms), replacing the list: at most 100, each at most 50 characters. Gives the list kept.",
+      "description": "Sets the custom words Atta spells right in transcripts and notes (names, products, acronyms), replacing the list: at most 100, each at most 50 characters. Gives the list kept.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -988,7 +988,7 @@
     },
     {
       "name": "set_summary_language",
-      "description": "Sets the language Yogurt writes new summaries in: a language id (en, ar, bn, zh-CN, zh-TW, cs, da, nl, fil, fi, fr, de, el, he, hi, hu, id, it, ja, ko, ms, nb, pl, pt-BR, ro, ru, es, sv, th, tr, uk, vi), or \"\" for each meeting's own language.",
+      "description": "Sets the language Atta writes new summaries in: a language id (en, ar, bn, zh-CN, zh-TW, cs, da, nl, fil, fi, fr, de, el, he, hi, hu, id, it, ja, ko, ms, nb, pl, pt-BR, ro, ru, es, sv, th, tr, uk, vi), or \"\" for each meeting's own language.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1009,7 +1009,7 @@
     },
     {
       "name": "create_meeting",
-      "description": "Brings one meeting into Yogurt from another notes app (Granola, Otter, Fireflies, …): title, start, people, the transcript (text or lines), and the other app's summary or Yogurt's own (write_summary). It has no recording. It shows in Yogurt, in search and in ask like a meeting recorded there. Gives its id.",
+      "description": "Brings one meeting into Atta from another notes app (Granola, Otter, Fireflies, …): title, start, people, the transcript (text or lines), and the other app's summary or Atta's own (write_summary). It has no recording. It shows in Atta, in search and in ask like a meeting recorded there. Gives its id.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1089,7 +1089,7 @@
           },
           "write_summary": {
             "type": "boolean",
-            "description": "Have Yogurt write the summary from the transcript, instead of giving one"
+            "description": "Have Atta write the summary from the transcript, instead of giving one"
           },
           "source_id": {
             "type": "string",
@@ -1195,7 +1195,7 @@
                 },
                 "write_summary": {
                   "type": "boolean",
-                  "description": "Have Yogurt write the summary from the transcript, instead of giving one"
+                  "description": "Have Atta write the summary from the transcript, instead of giving one"
                 },
                 "source_id": {
                   "type": "string",

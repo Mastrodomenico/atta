@@ -381,8 +381,8 @@ describe("the credit the voice model's licence asks for, and the code that runs 
 
 describe("where the worker finds sherpa-onnx's libraries", () => {
   it('next to the addon, outside app.asar in a packaged app', () => {
-    const resolve = (id: string) => `/opt/Yogurt/resources/app.asar/node_modules/${id}`
-    expect(nativeDir('linux', 'x64', resolve)).toBe('/opt/Yogurt/resources/app.asar.unpacked/node_modules/sherpa-onnx-linux-x64')
+    const resolve = (id: string) => `/opt/Atta/resources/app.asar/node_modules/${id}`
+    expect(nativeDir('linux', 'x64', resolve)).toBe('/opt/Atta/resources/app.asar.unpacked/node_modules/sherpa-onnx-linux-x64')
     expect(nativeDir('win32', 'x64', resolve)).toMatch(/sherpa-onnx-win-x64$/)
     expect(nativeDir('linux', 'x64', () => { throw new Error('not installed') })).toBeUndefined()
   })

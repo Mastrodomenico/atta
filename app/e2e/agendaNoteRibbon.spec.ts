@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 test('an event with notes gets a muted notes icon and only a live event gets a purple line', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-agenda-ribbon-')),
+    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-agenda-ribbon-')),
   } })
   try {
     const page = await app.firstWindow()

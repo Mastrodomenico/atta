@@ -4,7 +4,7 @@ import type { StartReason } from './startReason'
 export const QUIT_AFTER_MS = 2 * 60_000
 
 /**
- * A Atta an AI app started (atta-mcp, while Atta was closed) only serves that app: no window, no call watching,
+ * A Atta an AI app started (yogurt-mcp, while Atta was closed) only serves that app: no window, no call watching,
  * so no "Take notes?" for a call the person never asked about (#147: Discord, always on the mic, popped up minutes
  * after every quit). The person opening Atta (window, tray, Dock) makes it a normal Atta from then on.
  * Until then it quits by itself once no AI app has been connected for QUIT_AFTER_MS, so a quit Atta doesn't stay

@@ -21,7 +21,7 @@ export const SETTINGS_URL: Record<PermissionKind, string> = {
 }
 
 /**
- * atta-mac permissions says: mic as AVFoundation names it (authorized, denied, restricted, notDetermined),
+ * yogurt-mac permissions says: mic as AVFoundation names it (authorized, denied, restricted, notDetermined),
  * systemAudio as TCC's preflight number (0 allowed, 1 denied, 2 not asked), calendar as the helper's calendar-status,
  * accessibility as true or false only (the Mac never says whether it was asked: axAsked, Atta's own memory, tells).
  */

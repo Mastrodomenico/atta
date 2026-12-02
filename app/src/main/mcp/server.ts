@@ -12,7 +12,7 @@ import { importTools, importHandlers } from './importMeeting'
 
 /**
  * Atta as an MCP server, so an AI app on this Mac (Claude, Cursor, …) can use the person's meetings: JSON-RPC
- * messages in, answers out (socket.ts carries them; the atta-mcp helper connects the app to it).
+ * messages in, answers out (socket.ts carries them; the yogurt-mcp helper connects the app to it).
  * Off until the person turns it on in Settings: until then every tool says where to turn it on and gives nothing.
  * Reading is all it does unless the person also lets AI apps make changes; then each change goes through the same
  * functions the app's own buttons use. Nothing is ever deleted for good: meetings go to the Trash.

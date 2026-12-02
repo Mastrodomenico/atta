@@ -5,10 +5,10 @@ const read = (file) =>
   JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
 
 export const DOWNLOAD = "https://yogurt.so";
-export const NOT_INSTALLED = `Yogurt isn't installed on this computer, or hasn't been opened yet, so there are no meetings to read. Yogurt is a free app that records meetings and writes the notes on the person's own computer. They can download it at ${DOWNLOAD}, open it, and turn on Settings, AI apps. Then restart this app.`;
+export const NOT_INSTALLED = `Atta isn't installed on this computer, or hasn't been opened yet, so there are no meetings to read. Atta is a free app that records meetings and writes the notes on the person's own computer. They can download it at ${DOWNLOAD}, open it, and turn on Settings, AI apps. Then restart this app.`;
 
-// What Yogurt itself says and lists (tools.json is written from the app's own definitions), for a computer
-// without Yogurt: an AI app or a directory still sees a working server, and every tool says what is missing.
+// What Atta itself says and lists (tools.json is written from the app's own definitions), for a computer
+// without Atta: an AI app or a directory still sees a working server, and every tool says what is missing.
 export function answers(said = NOT_INSTALLED) {
   const copy = read("../tools.json");
   const { version } = read("../package.json");
@@ -31,7 +31,7 @@ export function answers(said = NOT_INSTALLED) {
             ? asked
             : copy.protocolVersions[0],
           capabilities: { tools: {} },
-          serverInfo: { name: "yogurt", title: "Yogurt", version },
+          serverInfo: { name: "yogurt", title: "Atta", version },
           instructions: copy.instructions,
         });
       }
@@ -42,7 +42,7 @@ export function answers(said = NOT_INSTALLED) {
       case "tools/call":
         return ok({ content: [{ type: "text", text: said }], isError: true });
       default:
-        return fail(-32601, `Yogurt doesn't do ${message.method}`);
+        return fail(-32601, `Atta doesn't do ${message.method}`);
     }
   };
 }

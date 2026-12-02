@@ -11,7 +11,7 @@ export const killAllWatches = () => { for (const c of running) c.kill('SIGKILL')
 export const watchArgs = (ids: string[], pids: number[] = []): string[] =>
   ['call-watch', String(WATCH_EVERY_MS), ...pids.flatMap((pid) => ['--pid', String(pid)]), ...ids]
 
-/** atta-mac call-watch (or atta-system on Linux): one JSON line per reading of the call app, until its stdin is closed */
+/** yogurt-mac call-watch (or yogurt-system on Linux): one JSON line per reading of the call app, until its stdin is closed */
 export const helperWatch = (binary: () => string): Watch => (ids, onLine, pids) => {
   const child = spawn(binary(), watchArgs(ids, pids), { stdio: ['pipe', 'pipe', 'pipe'] })
   running.add(child)

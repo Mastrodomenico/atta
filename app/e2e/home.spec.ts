@@ -9,7 +9,7 @@ import { selectUpcomingAgendaDay } from './agendaDate'
 
 const main = join(import.meta.dirname, '../out/main/index.js')
 
-async function launch(env: Record<string, string> = {}, userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))) {
+async function launch(env: Record<string, string> = {}, userData = mkdtempSync(join(tmpdir(), 'atta-e2e-'))) {
   const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
@@ -36,7 +36,7 @@ async function prepareCalendarNote(page: Page, title: string) {
 
 test('meeting rows show captured duration, excluding gaps, only after recording finishes', async () => {
   const { app, page, userData } = await launch()
-  const db = new DatabaseSync(join(userData, 'yogurt.db'), { timeout: 5000 })
+  const db = new DatabaseSync(join(userData, 'atta.db'), { timeout: 5000 })
   try {
     await fake(app, 'manyMeetings', 6)
     db.prepare("UPDATE meetings SET duration_ms = ?, ended_at = started_at + ? WHERE title = 'Budget review'").run(32 * 60_000, 2 * 24 * 60 * 60_000)
@@ -510,7 +510,7 @@ test('calendar access turned off: the one button opens the Mac settings', async 
 for (const theme of ['light', 'dark'] as const) {
   test(`Go to date lands on the nearest meeting day and returns to the top for a future date in ${theme}`, async ({}, testInfo) => {
     const { app, page, userData } = await launch()
-    const db = new DatabaseSync(join(userData, 'yogurt.db'), { timeout: 5000 })
+    const db = new DatabaseSync(join(userData, 'atta.db'), { timeout: 5000 })
     try {
       await fake(app, 'manyMeetings', { n: 100, clean: true })
       const rows = db.prepare('SELECT id FROM meetings ORDER BY started_at DESC').all()

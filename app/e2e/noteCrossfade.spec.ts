@@ -7,7 +7,7 @@ import { join } from 'node:path'
 for (const theme of ['light', 'dark'] as const) test(`note panels fade in alone without moving or losing edits in ${theme}`, async ({}, info) => {
   const before = process.env.YOGURT_UI_REVIEW === 'before'
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_BACKGROUND: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-note-fade-')),
+    ...process.env, YOGURT_FAKE: '1', YOGURT_BACKGROUND: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-note-fade-')),
   } })
   try {
     const page = await app.firstWindow()

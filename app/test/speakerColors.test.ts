@@ -30,7 +30,7 @@ it('uses the seven folder inks on the note and always-dark preview', async () =>
   expect(css).toContain('.widget [data-folder-color] { color-scheme:dark; }')
   const theme = readFileSync(new URL('../src/renderer/src/styles.css', import.meta.url), 'utf8')
   const accents = [...theme.matchAll(/--accent: (#[\dA-F]{6});/g)].map(match => match[1])
-  expect(accents).toEqual(['#6F00FF', '#B780FF'])
+  expect(accents).toEqual(['#00856B', '#35E0B0'])
   expect(theme).toContain('.line-who[data-folder-color=violet] { background:var(--bg)')
   // The charcoal recorder's names sit straight on the pill, never on a white chip.
   expect(theme).not.toMatch(/widget-preview-speaker[^{]*\{[^}]*background/)

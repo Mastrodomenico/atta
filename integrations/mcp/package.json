@@ -1,7 +1,7 @@
 {
   "name": "yogurt-mcp",
   "version": "0.1.0",
-  "description": "Starts the MCP server of Yogurt, the free local meeting notes app, so AI apps can read your meetings.",
+  "description": "Starts the MCP server of Atta, the free local meeting notes app, so AI apps can read your meetings.",
   "mcpName": "io.github.FrigadeHQ/yogurt",
   "license": "MIT",
   "author": "Frigade",

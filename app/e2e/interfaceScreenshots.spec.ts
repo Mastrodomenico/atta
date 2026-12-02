@@ -96,7 +96,7 @@ async function capture(app: ElectronApplication, page: Page, id: string, theme: 
 
 function scene(id: string, name: string, drive: (session: Session) => Promise<void | (() => Promise<void>)>, options: Options = {}) {
   for (const theme of ['light', 'dark'] as const) test(`${id} ${name} in ${theme}`, async () => {
-    const profile = mkdtempSync(join(tmpdir(), 'yogurt-interface-'))
+    const profile = mkdtempSync(join(tmpdir(), 'atta-interface-'))
     const settings: Record<string, unknown> = { theme, myName: 'Meeting host', ...options.settings }
     const server = options.offlineFeed ? createServer((_req, res) => { res.writeHead(503); res.end() }) : null
     let app: ElectronApplication | undefined
@@ -139,7 +139,7 @@ function scene(id: string, name: string, drive: (session: Session) => Promise<vo
 
 async function seed({ page, profile }: Session) {
   await expect(page.getByTestId('home')).toBeVisible()
-  const db = new DatabaseSync(join(profile, 'yogurt.db'), { timeout: 5000 })
+  const db = new DatabaseSync(join(profile, 'atta.db'), { timeout: 5000 })
   try {
     const insert = db.prepare("INSERT INTO meetings (id,title,started_at,ended_at,attendees,state) VALUES (?,?,?,?,?,'done')")
     const notes = db.prepare('INSERT INTO notes (meeting_id,enhanced) VALUES (?,?)')
@@ -649,7 +649,7 @@ scene('10-thread', 'reading an existing conversation', async s => {
 scene('calendar-event', 'a linked event is no longer available', async s => {
   await note(s)
   const id = (await s.page.evaluate(() => window.yogurt.nav.current())).slice('/note/'.length)
-  const db = new DatabaseSync(join(s.profile, 'yogurt.db'), { timeout: 5000 })
+  const db = new DatabaseSync(join(s.profile, 'atta.db'), { timeout: 5000 })
   try { db.prepare('UPDATE meetings SET event_id=? WHERE id=?').run('unavailable-event', id) }
   finally { db.close() }
   await s.page.reload()
@@ -839,7 +839,7 @@ for (const [id, rowId] of [
   scene(id, 'existing recovery action for ' + id, async s => {
     await note(s)
     const noteId = (await s.page.evaluate(() => window.yogurt.nav.current())).slice('/note/'.length)
-    const db = new DatabaseSync(join(s.profile, 'yogurt.db'), { timeout: 5000 })
+    const db = new DatabaseSync(join(s.profile, 'atta.db'), { timeout: 5000 })
     try {
       if (id === 'upload-read') {
         db.prepare("UPDATE meetings SET source='audio-file', transcription_state='error', transcription_pending=0 WHERE id=?").run(noteId)

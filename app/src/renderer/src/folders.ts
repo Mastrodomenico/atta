@@ -4,7 +4,7 @@ import type { Folder } from '../../shared/types'
 export const WorkspaceFolders = createContext<Folder[] | undefined>(undefined)
 
 /** what a dragged meeting row carries: its id, under a type only Atta's own rows use */
-export const MEETING_DRAG = 'application/x-atta-meeting'
+export const MEETING_DRAG = 'application/x-yogurt-meeting'
 
 /**
  * Folders as main has them, read again on every change to a folder and every change to meetings (a meeting deleted or

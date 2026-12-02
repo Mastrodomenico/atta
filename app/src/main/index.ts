@@ -42,6 +42,7 @@ import { wavOf } from './fakeCapture'
 import { askFakeNotifications, chatMeetings, fakeAccess, fakeDownloadDeps, fakeHardware, fakeHelper, fakeNow, installFakeHooks, manyMeetings, mediaCalls, waitForFakeAudioMetadata } from './fake'
 import { createPermissions } from './permissions'
 import { hookPreferences, onboardingShowing } from './preferences'
+import { createRoutingEngine, hookSummaryProvider, summaryRemoteChosen, summaryRemoteConfig } from './summaryProvider'
 import { loginItemOn, openedAtLogin, setLoginItem, syncLoginItem } from './loginItem'
 import { createMedia } from './media'
 import { createTray, linuxTrayHost } from './tray'
@@ -155,9 +156,9 @@ const BACKGROUND = process.env.YOGURT_BACKGROUND === '1'
 let quietStart: ReturnType<typeof createQuietStart> | undefined
 /** work a quiet Atta waits for before quitting by itself (set once notes and setup exist) */
 let busyNow = () => !!activeMeeting()
-/** Linux: the program that started Atta (an older atta-mcp passed only --hidden); elsewhere it costs a process to ask */
+/** Linux: the program that started Atta (an older yogurt-mcp passed only --hidden); elsewhere it costs a process to ask */
 const parentName = () => { if (process.platform !== 'linux') return undefined; try { return readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim() } catch { return undefined } }
-// an AI app's atta-mcp or the login item starting Atta while it was still opening (--hidden) brings no window forward
+// an AI app's yogurt-mcp or the login item starting Atta while it was still opening (--hidden) brings no window forward
 app.on('second-instance', (_e, argv) => {
   if (!app.isReady()) return
   const why: StartReason = startReason({ argv, env: {} })
@@ -288,9 +289,9 @@ const speedFile = () => join(userDataDir(), 'speech-speed.json')
 const platform = platformOf(process.platform, process.env)
 const caps = capabilities(platform)
 setCalendarSupported(caps.calendar)
-// the call apps atta-system names on this computer (fake mode's helper speaks in a Mac's ids)
+// the call apps yogurt-system names on this computer (fake mode's helper speaks in a Mac's ids)
 useCallApps(isFake() ? 'darwin' : process.platform)
-/** Windows and Linux: the recorder lists the mics itself (atta-audio mic-devices) */
+/** Windows and Linux: the recorder lists the mics itself (yogurt-audio mic-devices) */
 const audioHelper = createHelperRunner(audioHelperPath)
 /** Windows: the recorder said the mic is blocked (Privacy & security), until a recording hears it again */
 let micBlocked = false
@@ -412,7 +413,7 @@ function startDetection() {
   app.on('will-quit', () => micWatch?.stop())
   refreshCalendarConsumers = () => signals.invalidateCalendar()
   let lastReading: { micApps: MicApp[]; runningApps?: string[] } | undefined
-  // atta-system (Windows, Linux) reads no single process yet; the Mac helper does
+  // yogurt-system (Windows, Linux) reads no single process yet; the Mac helper does
   if (process.platform === 'darwin') micPidsNow = (app) => (lastReading ? micPids(lastReading.micApps, lastReading.runningApps, app) : [])
   const now = isFake() ? fakeNow : Date.now
   let fakeSilence: number | undefined
@@ -633,7 +634,7 @@ app.whenReady().then(() => {
   // #147: which start this was (login, an AI app, an update, the person), so a log says what opened Atta
   const started = startReason({ argv: process.argv, env: process.env, parent: parentName(), openedAtLogin: openedAtLogin() })
   console.info('APP', `started by=${started} args=${startArgs(process.argv)}`)
-  // #147: the person quit Atta, so an AI app (an older atta-mcp) doesn't start it until they open it themselves
+  // #147: the person quit Atta, so an AI app (an older yogurt-mcp) doesn't start it until they open it themselves
   if (startedAfterQuit(userDataDir(), started)) { console.info('APP the person quit Atta: not starting for an AI app'); app.quit(); return }
   app.on('will-quit', () => quitting(userDataDir()))
   quietStart = createQuietStart({ reason: started, quit: () => app.quit(), busy: () => busyNow() })
@@ -717,6 +718,8 @@ app.whenReady().then(() => {
   storeRef = store
   store.markInterrupted()
   const settingsFile = join(userDataDir(), 'settings.json')
+  // Settings → Summary → AI provider: the local model, or an OpenAI-compatible service of the person's own
+  hookSummaryProvider({ file: settingsFile })
   initMeetings(store, () => loadSettings(settingsFile))
   // the person's own names, never given to the other side: the one in Settings and the Mac's
   setCalendarSelection(() => loadSettings(settingsFile))
@@ -833,11 +836,13 @@ app.whenReady().then(() => {
   // fake mode: the fixed Mac (a bigger one) unless a test asks for a 16 GB one
   const smallMac = isFake() ? process.env.YOGURT_FAKE_SMALL_MAC === '1' : isSmallMac(os.totalmem())
   const memory = notesMemory(smallMac)
-  const model = createNotesModel({ engine, modelPath: () => setup.notesPath(), onLoaded: path => setup.notesModelLoaded(path), contextSize: memory.contextSize, ...(memory.releaseSpeech ? { beforeLoad: releaseIdleSpeech } : {}) })
+  // summaries go to the remote provider when Settings asked for it (summaryProvider.ts); the embedder below stays local either way
+  const notesEngine = createRoutingEngine(engine, { config: () => summaryRemoteConfig(loadSettings(settingsFile)), chosen: () => summaryRemoteChosen(loadSettings(settingsFile)) })
+  const model = createNotesModel({ engine: notesEngine, modelPath: () => setup.notesPath(), onLoaded: path => setup.notesModelLoaded(path), contextSize: memory.contextSize, ...(memory.releaseSpeech ? { beforeLoad: releaseIdleSpeech } : {}), remote: () => summaryRemoteChosen(loadSettings(settingsFile)) })
   // first run: the notes model lands after recording already works; jobs wait in the queue for it
   // the embedding model (meaning search across meetings) runs in the same worker and is let go with the notes model
   const embedder = createEmbedder({ engine, modelPath: () => setup.installed()?.embed, id: bundledCatalog.embedding.id, dims: bundledCatalog.embedding.dims })
-  const queue = createQueue({ recording: () => !!activeMeeting(), smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: async () => { await Promise.all([model.unload().catch(e => console.error('letting the notes model go failed', e)), embedder.unload()]) }, modelReady: () => !!setup.notesPath() })
+  const queue = createQueue({ recording: () => !!activeMeeting(), smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: async () => { await Promise.all([model.unload().catch(e => console.error('letting the notes model go failed', e)), embedder.unload()]) }, modelReady: () => summaryRemoteChosen(loadSettings(settingsFile)) || !!setup.notesPath() })
   // set once the voice model exists, further down
   let voiceActivity: (() => { file: string; inUse: boolean; fraction?: number } | undefined) | undefined
   const modelStorage = createModelStorage({ dir: modelsFolder(), catalog: loadCatalog({ bundled: bundledCatalog, licenses }),
@@ -1556,7 +1561,7 @@ app.whenReady().then(() => {
   ipcMain.handle('nav:current', () => route)
   ipcMain.handle('nav:take-ask', () => { const pending = pendingAsk; pendingAsk = false; return pending })
   // opened at login: just the menu bar, until a call or a click
-  // opened by an AI app's atta-mcp: the same, so no window jumps in front of it, and no call watching either (#147)
+  // opened by an AI app's yogurt-mcp: the same, so no window jumps in front of it, and no call watching either (#147)
   if (quietStart!.window()) createWindow()
   startDetection()
   void setup.start()

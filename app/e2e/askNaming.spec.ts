@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 for (const locale of ['en', 'ar'] as const) for (const theme of ['light', 'dark'] as const) {
   test(`Ask naming and navigation in ${locale}, ${theme}`, async ({}, info) => {
-    const userData = mkdtempSync(join(tmpdir(), 'yogurt-ask-naming-'))
+    const userData = mkdtempSync(join(tmpdir(), 'atta-ask-naming-'))
     writeFileSync(join(userData, 'settings.json'), JSON.stringify({ theme }))
     const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
       ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, YOGURT_SYSTEM_LANGUAGES: locale,

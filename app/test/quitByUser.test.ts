@@ -15,14 +15,14 @@ let dir: string
 const marked = () => existsSync(join(dir, QUIT_MARKER))
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'yq-')); quit.mockClear(); resetQuitByUser() })
 
-describe('the person quitting Yogurt keeps AI apps from starting it again (#147)', () => {
+describe('the person quitting Atta keeps AI apps from starting it again (#147)', () => {
   it('is marked when the person chose Quit', () => {
     quitByUser()
     expect(quit).toHaveBeenCalledOnce()
     quitting(dir)
     expect(marked()).toBe(true)
   })
-  it('is not marked for any other quit: an update restart, logout, a quiet Yogurt quitting by itself', () => {
+  it('is not marked for any other quit: an update restart, logout, a quiet Atta quitting by itself', () => {
     quitting(dir)
     expect(marked()).toBe(false)
   })

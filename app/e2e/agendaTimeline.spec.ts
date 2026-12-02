@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 test('a full agenda starts at the next event and gives the list priority while details open on demand', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-agenda-timeline-')),
+    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-agenda-timeline-')),
   } })
   try {
     const page = await app.firstWindow()
@@ -74,7 +74,7 @@ test('a full agenda starts at the next event and gives the list priority while d
 
 test('granting calendar access initializes the timeline after events arrive, including after the last event', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_CALENDAR: 'notDetermined', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-agenda-first-grant-')),
+    ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_CALENDAR: 'notDetermined', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-agenda-first-grant-')),
   } })
   try {
     const page = await app.firstWindow()

@@ -1,8 +1,8 @@
-//! yogurt-mcp for Windows and Linux: what an AI app (Claude, Cursor, …) starts to read Yogurt's meetings over MCP.
-//! The same as native/yogurt-mcp (Swift, Mac): it only passes messages, the AI app's stdin to Yogurt and Yogurt's
-//! answers to stdout. Linux: the Unix socket in the profile folder. Windows: the named pipe whose name Yogurt
+//! yogurt-mcp for Windows and Linux: what an AI app (Claude, Cursor, …) starts to read Atta's meetings over MCP.
+//! The same as native/yogurt-mcp (Swift, Mac): it only passes messages, the AI app's stdin to Atta and Atta's
+//! answers to stdout. Linux: the Unix socket in the profile folder. Windows: the named pipe whose name Atta
 //! writes to mcp.pipe in the profile folder. The MCP server itself is in the app (src/main/mcp).
-//! Yogurt not open: it is started in the background first, unless the person quit it themselves (#147).
+//! Atta not open: it is started in the background first, unless the person quit it themselves (#147).
 
 use std::env;
 use std::ffi::OsString;
@@ -13,12 +13,12 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-const NOT_RUNNING: &str = "Yogurt isn't running, and it couldn't be opened. Open Yogurt, then try again.";
-const CLOSED: &str = "Yogurt is closed. Open Yogurt to use your meetings.";
-/// Yogurt leaves this in the profile when the person quits it, and removes it when they open it again
+const NOT_RUNNING: &str = "Atta isn't running, and it couldn't be opened. Open Atta, then try again.";
+const CLOSED: &str = "Atta is closed. Open Atta to use your meetings.";
+/// Atta leaves this in the profile when the person quits it, and removes it when they open it again
 const QUIT_MARKER: &str = "quit-by-user";
 #[cfg_attr(windows, allow(dead_code))]
-const TOO_LONG: &str = "Yogurt's folder path is too long for its connection.";
+const TOO_LONG: &str = "Atta's folder path is too long for its connection.";
 #[cfg_attr(unix, allow(dead_code))]
 const PIPE_PREFIX: &str = r"\\.\pipe\yogurt-mcp-";
 #[cfg_attr(windows, allow(dead_code))]
@@ -30,33 +30,33 @@ fn fail(s: &str) -> ! {
     exit(1)
 }
 
-/// The profile folder, where Electron puts it (appData + "Yogurt"): %APPDATA%\Yogurt on Windows,
-/// $XDG_CONFIG_HOME/Yogurt or ~/.config/Yogurt on Linux. YOGURT_USER_DATA uses a separate one (tests).
+/// The profile folder, where Electron puts it (appData + "Atta"): %APPDATA%\Atta on Windows,
+/// $XDG_CONFIG_HOME/Atta or ~/.config/Atta on Linux. YOGURT_USER_DATA uses a separate one (tests).
 fn profile(windows: bool, var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     let set = |k: &str| var(k).filter(|v| !v.is_empty());
     if let Some(p) = set("YOGURT_USER_DATA") {
         return Some(p.into());
     }
     if windows {
-        return set("APPDATA").map(|a| PathBuf::from(a).join("Yogurt"));
+        return set("APPDATA").map(|a| PathBuf::from(a).join("Atta"));
     }
     set("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .or_else(|| set("HOME").map(|h| PathBuf::from(h).join(".config")))
-        .map(|c| c.join("Yogurt"))
+        .map(|c| c.join("Atta"))
 }
 
 #[cfg_attr(unix, allow(dead_code))]
-/// The pipe's name as Yogurt wrote it to mcp.pipe; anything else in that file is not followed.
+/// The pipe's name as Atta wrote it to mcp.pipe; anything else in that file is not followed.
 fn pipe_name(file: &str) -> Option<&str> {
     let name = file.trim();
     let id = name.strip_prefix(PIPE_PREFIX)?;
     (!id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_hexdigit())).then_some(name)
 }
 
-/// What starts Yogurt: the program Yogurt recorded in mcp-launch when it last opened (the installed Yogurt.exe,
-/// or the AppImage, which may have moved since). Windows without one: Yogurt.exe next to the resources folder
-/// this helper is in (Yogurt\resources\bin\yogurt-mcp.exe).
+/// What starts Atta: the program Atta recorded in mcp-launch when it last opened (the installed Atta.exe,
+/// or the AppImage, which may have moved since). Windows without one: Atta.exe next to the resources folder
+/// this helper is in (Atta\resources\bin\yogurt-mcp.exe).
 fn launch_target(windows: bool, recorded: Option<String>, exe: Option<PathBuf>) -> Option<PathBuf> {
     if let Some(r) = recorded.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
         return Some(PathBuf::from(r));
@@ -68,7 +68,7 @@ fn launch_target(windows: bool, recorded: Option<String>, exe: Option<PathBuf>) 
     let bin = exe.parent()?;
     let resources = bin.parent()?;
     let named = |p: &Path, n: &str| p.file_name().is_some_and(|f| f.eq_ignore_ascii_case(n));
-    (named(bin, "bin") && named(resources, "resources")).then(|| resources.parent().map(|app| app.join("Yogurt.exe")))?
+    (named(bin, "bin") && named(resources, "resources")).then(|| resources.parent().map(|app| app.join("Atta.exe")))?
 }
 
 #[cfg_attr(windows, allow(dead_code))]
@@ -76,12 +76,12 @@ fn socket_too_long(path: &Path) -> bool {
     path.as_os_str().len() >= SUN_PATH
 }
 
-/// One connection to Yogurt, read on one thread while written on another.
+/// One connection to Atta, read on one thread while written on another.
 trait Conn: Send + Sync {
-    /// None: Yogurt went away. Some(0) only means try again.
+    /// None: Atta went away. Some(0) only means try again.
     fn read(&self, buf: &mut [u8]) -> Option<usize>;
     fn write(&self, buf: &[u8]) -> Option<usize>;
-    /// tells Yogurt nothing more is coming, where the connection can say so
+    /// tells Atta nothing more is coming, where the connection can say so
     fn close_write(&self);
 }
 
@@ -121,7 +121,7 @@ mod sock {
         UnixStream::connect(&path).ok().map(|s| Box::new(Sock(s)) as Box<dyn Conn>)
     }
 
-    /// in its own process group, so the AI app ending its group doesn't take Yogurt with it
+    /// in its own process group, so the AI app ending its group doesn't take Atta with it
     pub fn start(target: &Path) -> bool {
         use std::os::unix::process::CommandExt;
         super::command(target).process_group(0).spawn().is_ok()
@@ -132,7 +132,7 @@ mod sock {
 mod pipe {
     //! The few Windows calls needed, declared here instead of pulling in a crate.
     //! The pipe is opened for overlapped I/O: on a plain handle Windows runs one call at a time, so a read waiting
-    //! for Yogurt's answer would hold up the next message to it.
+    //! for Atta's answer would hold up the next message to it.
     use super::Conn;
     use std::ffi::c_void;
     use std::os::windows::ffi::OsStrExt;
@@ -228,13 +228,13 @@ mod pipe {
         None
     }
 
-    /// Detached, and out of the AI app's job when it allows that, so closing the AI app doesn't close Yogurt.
+    /// Detached, and out of the AI app's job when it allows that, so closing the AI app doesn't close Atta.
     pub fn start(target: &Path) -> bool {
         use std::os::windows::process::CommandExt;
         const DETACHED_PROCESS: u32 = 0x0000_0008;
         const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
         const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
-        // Yogurt would otherwise inherit the AI app's stdin and stdout, and the AI app would wait on them after we end
+        // Atta would otherwise inherit the AI app's stdin and stdout, and the AI app would wait on them after we end
         for which in STD_HANDLES {
             unsafe { SetHandleInformation(GetStdHandle(which), HANDLE_FLAG_INHERIT, 0) };
         }
@@ -249,12 +249,12 @@ use sock::{connect, start};
 #[cfg(windows)]
 use pipe::{connect, start};
 
-/// What Yogurt is started with: --hidden opens no window, so starting a chat never pulls Yogurt in front;
+/// What Atta is started with: --hidden opens no window, so starting a chat never pulls Atta in front;
 /// --started-by=ai-app also keeps it from watching for calls until the person opens it (#147)
 const START_ARGS: [&str; 2] = ["--hidden", "--started-by=ai-app"];
 
-/// Whether to start Yogurt: never when told not to (YOGURT_MCP_NO_LAUNCH), and not after the person quit it
-/// themselves, so an AI app can't bring back a Yogurt they closed (#147)
+/// Whether to start Atta: never when told not to (YOGURT_MCP_NO_LAUNCH), and not after the person quit it
+/// themselves, so an AI app can't bring back a Atta they closed (#147)
 fn may_start(profile: &Path, no_launch: bool) -> Result<bool, &'static str> {
     if no_launch {
         return Ok(false);
@@ -291,7 +291,7 @@ fn main() {
     }
     let conn: Arc<dyn Conn> = Arc::from(conn.unwrap_or_else(|| fail(NOT_RUNNING)));
 
-    // Yogurt's answers → stdout; when Yogurt goes away, so does this
+    // Atta's answers → stdout; when Atta goes away, so does this
     let from = conn.clone();
     thread::spawn(move || {
         let mut out = io::stdout().lock();
@@ -308,7 +308,7 @@ fn main() {
             }
         }
     });
-    // the AI app's messages → Yogurt; the app closing stdin ends the session
+    // the AI app's messages → Atta; the app closing stdin ends the session
     let mut input = io::stdin().lock();
     let mut buf = vec![0u8; 65536];
     loop {
@@ -345,11 +345,11 @@ mod tests {
     #[test]
     fn profile_is_where_electron_puts_it() {
         let win = env_of(&[("APPDATA", r"C:\Users\sam\AppData\Roaming"), ("HOME", "/h")]);
-        assert_eq!(profile(true, &win), Some(PathBuf::from(r"C:\Users\sam\AppData\Roaming").join("Yogurt")));
-        assert_eq!(profile(false, env_of(&[("HOME", "/home/sam")])), Some(PathBuf::from("/home/sam/.config/Yogurt")));
-        assert_eq!(profile(false, env_of(&[("HOME", "/home/sam"), ("XDG_CONFIG_HOME", "/cfg")])), Some(PathBuf::from("/cfg/Yogurt")));
+        assert_eq!(profile(true, &win), Some(PathBuf::from(r"C:\Users\sam\AppData\Roaming").join("Atta")));
+        assert_eq!(profile(false, env_of(&[("HOME", "/home/sam")])), Some(PathBuf::from("/home/sam/.config/Atta")));
+        assert_eq!(profile(false, env_of(&[("HOME", "/home/sam"), ("XDG_CONFIG_HOME", "/cfg")])), Some(PathBuf::from("/cfg/Atta")));
         // empty means not set, as for Electron
-        assert_eq!(profile(false, env_of(&[("HOME", "/home/sam"), ("XDG_CONFIG_HOME", "")])), Some(PathBuf::from("/home/sam/.config/Yogurt")));
+        assert_eq!(profile(false, env_of(&[("HOME", "/home/sam"), ("XDG_CONFIG_HOME", "")])), Some(PathBuf::from("/home/sam/.config/Atta")));
         assert_eq!(profile(true, env_of(&[])), None);
     }
 
@@ -372,24 +372,24 @@ mod tests {
 
     #[test]
     fn yogurt_is_started_from_where_it_said() {
-        assert_eq!(launch_target(false, Some("/home/sam/Apps/Yogurt.AppImage\n".into()), None), Some(PathBuf::from("/home/sam/Apps/Yogurt.AppImage")));
-        assert_eq!(launch_target(true, Some(r"D:\Yogurt\Yogurt.exe".into()), None), Some(PathBuf::from(r"D:\Yogurt\Yogurt.exe")));
+        assert_eq!(launch_target(false, Some("/home/sam/Apps/Atta.AppImage\n".into()), None), Some(PathBuf::from("/home/sam/Apps/Atta.AppImage")));
+        assert_eq!(launch_target(true, Some(r"D:\Atta\Atta.exe".into()), None), Some(PathBuf::from(r"D:\Atta\Atta.exe")));
         // Linux with nothing recorded: no idea where the AppImage is
-        assert_eq!(launch_target(false, None, Some("/home/sam/.config/Yogurt/bin/yogurt-mcp".into())), None);
+        assert_eq!(launch_target(false, None, Some("/home/sam/.config/Atta/bin/yogurt-mcp".into())), None);
         assert_eq!(launch_target(false, Some("  ".into()), None), None);
     }
 
     #[cfg(windows)]
     #[test]
     fn windows_falls_back_to_the_install_folder() {
-        let exe = PathBuf::from(r"C:\Users\sam\AppData\Local\Programs\Yogurt\resources\bin\yogurt-mcp.exe");
-        assert_eq!(launch_target(true, None, Some(exe)), Some(PathBuf::from(r"C:\Users\sam\AppData\Local\Programs\Yogurt\Yogurt.exe")));
+        let exe = PathBuf::from(r"C:\Users\sam\AppData\Local\Programs\Atta\resources\bin\yogurt-mcp.exe");
+        assert_eq!(launch_target(true, None, Some(exe)), Some(PathBuf::from(r"C:\Users\sam\AppData\Local\Programs\Atta\Atta.exe")));
         assert_eq!(launch_target(true, None, Some(PathBuf::from(r"C:\tools\yogurt-mcp.exe"))), None);
     }
 
     #[test]
     fn yogurt_is_told_an_ai_app_started_it() {
-        let c = command(Path::new("Yogurt"));
+        let c = command(Path::new("Atta"));
         let args: Vec<_> = c.get_args().collect();
         assert_eq!(args, ["--hidden", "--started-by=ai-app"]);
     }
@@ -404,14 +404,14 @@ mod tests {
         assert_eq!(may_start(&dir, true), Ok(false));
         std::fs::write(dir.join(QUIT_MARKER), "").unwrap();
         assert_eq!(may_start(&dir, false), Err(CLOSED));
-        assert_eq!(CLOSED, "Yogurt is closed. Open Yogurt to use your meetings.");
+        assert_eq!(CLOSED, "Atta is closed. Open Atta to use your meetings.");
         assert_eq!(may_start(&dir, true), Ok(false));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn long_socket_paths_are_caught() {
-        assert!(!socket_too_long(Path::new("/home/sam/.config/Yogurt/mcp.sock")));
+        assert!(!socket_too_long(Path::new("/home/sam/.config/Atta/mcp.sock")));
         assert!(socket_too_long(&PathBuf::from(format!("/{}/mcp.sock", "a".repeat(100)))));
     }
 }

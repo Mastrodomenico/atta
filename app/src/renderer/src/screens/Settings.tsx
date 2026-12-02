@@ -341,6 +341,10 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             </div>
             <NotesModel reveal={focus === 'notes-model'} />
           </div>
+          <h2 className="settings-section-heading">{t('AI provider')}</h2>
+          <div className="settings-group">
+            <AiProvider />
+          </div>
         </>)}
         {page('notifications', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
@@ -505,6 +509,87 @@ function SummaryLanguage() {
 }
 
 type Said = { kind: 'exported'; count: number } | { kind: 'imported'; added: number; skipped: number } | { kind: 'error'; text: string; meetingId?: string }
+
+/** Settings → Summary → AI provider: where notes and summaries come from — the model on this computer, or an OpenAI-compatible service the person brings */
+function AiProvider() {
+  const [prefs, setPrefs] = useState<Awaited<ReturnType<typeof window.yogurt.settings.get>>>()
+  const [baseUrl, setBaseUrl] = useState('')
+  const [model, setModel] = useState('')
+  const [key, setKey] = useState('')
+  const [failed, setFailed] = useState(false)
+  const [test, setTest] = useState<{ ok: boolean; error?: string } | 'busy' | undefined>()
+  useEffect(() => {
+    void window.yogurt.settings.get().then((s) => { setPrefs(s); setBaseUrl(s.summaryBaseUrl); setModel(s.summaryModel) })
+  }, [])
+  const save = async (v: { provider?: 'local' | 'remote'; baseUrl?: string; model?: string; apiKey?: string }) => {
+    setFailed(false); setTest(undefined)
+    try { await window.yogurt.settings.setSummaryProvider(v) } catch { setFailed(true) }
+    void window.yogurt.settings.get().then(setPrefs)
+  }
+  // saved when they leave the field or press Return, like the name
+  const saveKey = () => { if (key) { void save({ apiKey: key }); setKey('') } }
+  const run = async () => {
+    setTest('busy')
+    setTest(await window.yogurt.settings.testSummaryProvider({ baseUrl, model, ...(key ? { apiKey: key } : {}) }).catch((e) => ({ ok: false, error: String(e) })))
+  }
+  const remote = prefs?.summaryProvider === 'remote'
+  const field = 'settings-name-field'
+  return (
+    <LoadingContent pending={!prefs} testId="ai-provider-loading"><div data-testid="ai-provider">
+      <div className="settings-row">
+        <div className="settings-row-copy">
+          <label htmlFor="settings-ai-provider" className="settings-label">{t('Write notes and summaries with')}</label>
+          <p id="ai-provider-description" className="settings-description">{t('The model on this computer, or an OpenAI-compatible service you bring yourself. Your meetings go to the service you choose.')}</p>
+        </div>
+        <span className="settings-select-wrap">
+          <select id="settings-ai-provider" data-testid="settings-ai-provider" aria-describedby="ai-provider-description" className="settings-select"
+            value={remote ? 'remote' : 'local'} disabled={!prefs} onChange={(e) => void save({ provider: e.target.value as 'local' | 'remote' })}>
+            <option value="local">{t('The model on this computer')}</option>
+            <option value="remote">{t('A remote service')}</option>
+          </select>
+          <ChevronDown size={14} aria-hidden="true" />
+        </span>
+      </div>
+      {remote && <>
+        <div className="settings-row">
+          <div className="settings-row-copy">
+            <label htmlFor="settings-ai-base-url" className="settings-label">{t('Service address')}</label>
+            <p className="settings-description">{t('Its OpenAI-compatible base URL, like https://api.openai.com/v1.')}</p>
+          </div>
+          <input id="settings-ai-base-url" data-testid="settings-ai-base-url" dir="ltr" spellCheck={false} autoComplete="url" className={field} value={baseUrl}
+            onChange={(e) => setBaseUrl(e.target.value)} onBlur={() => void save({ baseUrl })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+        </div>
+        <div className="settings-row">
+          <div className="settings-row-copy">
+            <label htmlFor="settings-ai-model" className="settings-label">{t('Model')}</label>
+            <p className="settings-description">{t('The model name the service asks for, like gpt-4o-mini.')}</p>
+          </div>
+          <input id="settings-ai-model" data-testid="settings-ai-model" dir="ltr" spellCheck={false} className={field} value={model}
+            onChange={(e) => setModel(e.target.value)} onBlur={() => void save({ model })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+        </div>
+        <div className="settings-row">
+          <div className="settings-row-copy">
+            <label htmlFor="settings-ai-key" className="settings-label">{t('API key')}</label>
+            <p className="settings-description">{prefs?.summaryKeySet ? t('A key is saved. Type another to replace it.') : t("Kept in this computer's secure storage.")}</p>
+          </div>
+          <input id="settings-ai-key" data-testid="settings-ai-key" dir="ltr" type="password" autoComplete="off" spellCheck={false} className={field} value={key}
+            placeholder={prefs?.summaryKeySet ? '••••••••' : ''} onChange={(e) => setKey(e.target.value)} onBlur={saveKey} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+        </div>
+        <div className="settings-row settings-row-inline">
+          <div className="settings-row-copy" aria-live="polite">
+            {failed && <p role="alert" className="settings-description text-danger">{t("Couldn't save your changes")}</p>}
+            {test === 'busy' && <p data-testid="ai-provider-testing" className="settings-description">{t('Checking the service…')}</p>}
+            {test && test !== 'busy' && !test.ok && <p data-testid="ai-provider-test-error" role="alert" className="settings-description text-danger">{test.error}</p>}
+            {test && test !== 'busy' && test.ok && <p data-testid="ai-provider-test-ok" className="settings-description"><Check size={14} aria-hidden="true" className="text-muted" />{t('The service answered.')}</p>}
+          </div>
+          <div className="settings-row-actions">
+            <button data-testid="ai-provider-test" disabled={test === 'busy'} onClick={() => void run()} className="workspace-button settings-action">{t('Test connection')}</button>
+          </div>
+        </div>
+      </>}
+    </div></LoadingContent>
+  )
+}
 
 /** every meeting to one file, and back: for a new Mac or after reinstalling */
 function Backup({ onImported }: { onImported(): void }) {

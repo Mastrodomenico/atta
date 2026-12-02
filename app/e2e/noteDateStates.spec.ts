@@ -7,7 +7,7 @@ for (const theme of ['light', 'dark'] as const) for (const status of ['notDeterm
   test(`date popover recovers from ${status} (${theme})`, async () => {
     const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
       ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_CALENDAR: status,
-      YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-date-states-')),
+      YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-date-states-')),
     } })
     try {
       const page = await app.firstWindow()

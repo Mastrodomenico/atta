@@ -318,6 +318,8 @@ const api: YogurtApi = {
     setJargon: (terms) => ipcRenderer.invoke('settings:jargon', terms),
     setLanguage: (id) => ipcRenderer.invoke('settings:language', id),
     setSummaryLanguage: (id) => ipcRenderer.invoke('settings:summary-language', id),
+    setSummaryProvider: (v) => ipcRenderer.invoke('settings:summary-provider', v),
+    testSummaryProvider: (v) => ipcRenderer.invoke('settings:summary-provider-test', v),
     onLanguage: (cb) => { const f = (_e: unknown, locale: string) => cb(locale); ipcRenderer.on('settings:language', f); return () => { ipcRenderer.off('settings:language', f) } },
     setSpoken: (v) => ipcRenderer.invoke('settings:spoken', v),
   },

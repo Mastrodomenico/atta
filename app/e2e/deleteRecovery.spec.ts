@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 test('delete distinguishes a recording from removal failure and keeps the note available to retry', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-delete-recovery-')),
+    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-delete-recovery-')),
   } })
   try {
     const page = await app.firstWindow()

@@ -15,7 +15,7 @@ async function openRowMenu(row: Locator) {
 
 test('the header recorder returns from every other page and follows pause, rename and finish', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-recording-return-')),
+    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-recording-return-')),
   } })
   try {
     const page = await app.firstWindow()
@@ -122,7 +122,7 @@ test('the header recorder returns from every other page and follows pause, renam
 
 test('recording row and note overflows share Pause, Resume and Stop, including keyboard order', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-recording-menus-')),
+    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-recording-menus-')),
   } })
   try {
     const page = await app.firstWindow()
@@ -181,7 +181,7 @@ test('recording row and note overflows share Pause, Resume and Stop, including k
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) test(`meeting status responds immediately without moving its dot; symmetric fades (${reducedMotion})`, async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-status-feedback-')),
+    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-status-feedback-')),
   } })
   try {
     const page = await app.firstWindow()

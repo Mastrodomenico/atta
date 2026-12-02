@@ -33,8 +33,8 @@ export function RendererFailureTest({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!window.yogurt.fake) return
     const fail = () => setFailed(true)
-    window.addEventListener('atta:renderer-fail', fail)
-    return () => window.removeEventListener('atta:renderer-fail', fail)
+    window.addEventListener('yogurt:renderer-fail', fail)
+    return () => window.removeEventListener('yogurt:renderer-fail', fail)
   }, [])
   if (failed) throw new Error('Renderer recovery test')
   return children

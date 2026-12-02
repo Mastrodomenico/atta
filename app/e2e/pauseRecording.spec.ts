@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 test('Pause keeps the same note and frozen captured time; Resume continues and Stop writes notes', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-pause-')),
+    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'atta-pause-')),
   } })
   try {
     const page = await app.firstWindow()

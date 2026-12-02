@@ -92,7 +92,15 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** new versions download by themselves; on unless turned off */
   autoUpdate?: boolean
   /** when the updater last fetched latest*.yml (ms): checks happen about once a day (updates.ts) */
-  lastUpdateCheck?: number }
+  lastUpdateCheck?: number
+  /** where summaries come from: the local model (the default) or an OpenAI-compatible service (summaryProvider.ts) */
+  summaryProvider?: 'local' | 'remote'
+  /** the service's address, without the path (/chat/completions is added) */
+  summaryBaseUrl?: string
+  /** the service's model name, as it asks for it */
+  summaryModel?: string
+  /** Ciphertext from Electron safeStorage (scrambled without a keychain). Never returned to the renderer. */
+  summaryKey?: string }
 
 /** "English only" unless Multi-language or another language was picked */
 export const spokenSetting = (s: Settings): Spoken => spokenOf(s.spoken)

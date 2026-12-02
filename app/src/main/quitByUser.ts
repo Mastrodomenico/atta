@@ -5,12 +5,12 @@ import type { StartReason } from './startReason'
 
 /**
  * #147: the person quitting Atta (the menu bar's Quit, the app menu, Cmd+Q, Ctrl+Q) leaves this file in the profile,
- * and atta-mcp doesn't start Atta for an AI app while it's there. Any other quit (an update, logout, a crash, a
+ * and yogurt-mcp doesn't start Atta for an AI app while it's there. Any other quit (an update, logout, a crash, a
  * quiet Atta quitting by itself) leaves none, so an AI app can still start it then. The person opening Atta again
  * (or a login or update start) removes it.
  */
 export const QUIT_MARKER = 'quit-by-user'
-/** what atta-mcp tells the AI app instead (both helpers have the same words) */
+/** what yogurt-mcp tells the AI app instead (both helpers have the same words) */
 export const CLOSED = 'Atta is closed. Open Atta to use your meetings.'
 
 let asked = false
@@ -73,7 +73,7 @@ export function quitting(dir: string) {
 
 /**
  * At start: any start but an AI app's clears the mark. True: an AI app started Atta after the person quit it
- * (a atta-mcp from before the mark), so this Atta stops at once.
+ * (a yogurt-mcp from before the mark), so this Atta stops at once.
  */
 export function started(dir: string, reason: StartReason): boolean {
   const file = join(dir, QUIT_MARKER)

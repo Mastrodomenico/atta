@@ -18,7 +18,7 @@ describe('where the models are kept', () => {
   })
   it("the folder the installer saved, written by NSIS as UTF-16 with a byte-order mark (any drive, any name)", () => {
     const d = profile()
-    const chosen = join(d, 'Données IA', 'Yogurt models')
+    const chosen = join(d, 'Données IA', 'Atta models')
     writeFileSync(join(d, 'models-dir.txt'), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(`${chosen}\r\n`, 'utf16le')]))
     expect(modelsFolder()).toBe(chosen)
   })

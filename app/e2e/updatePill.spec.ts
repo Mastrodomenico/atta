@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-async function launch(root = mkdtempSync(join(tmpdir(), 'yogurt-update-')), version = '9.9.9') {
+async function launch(root = mkdtempSync(join(tmpdir(), 'atta-update-')), version = '9.9.9') {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
     ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: root,
     YOGURT_FAKE_UPDATE: version,
@@ -283,7 +283,7 @@ test('opening What\'s new marks that release read independently of the persisten
 })
 
 test('restarting the app offers the same ready version again', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'yogurt-update-session-'))
+  const root = mkdtempSync(join(tmpdir(), 'atta-update-session-'))
   const first = await launch(root)
   try {
     await expect(first.page.getByTestId('corner-notice-dot')).toBeVisible()

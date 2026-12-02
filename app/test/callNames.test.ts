@@ -46,7 +46,7 @@ const webexLine = (t: number): WatchLine => ({ t, app: 'Cisco-Systems.Spark', wi
 
 function setup(o: { app?: string | null; attendees?: Meeting['attendees']; micPids?: Record<string, number[]>; myNames?: string[] } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'yogurt-callnames-')); dirs.push(root)
-  const store = openStore(join(root, 'yogurt.db')); stores.push(store)
+  const store = openStore(join(root, 'atta.db')); stores.push(store)
   const m = store.createMeeting({ title: 'Sync', startedAt: 1_000_000, endedAt: null, eventId: null, app: o.app === undefined ? 'Zoom' : o.app, attendees: o.attendees ?? [], state: 'recording' })
   let clock = 1_000_000
   const watched: string[][] = [], watchedPids: Array<number[] | undefined> = []
@@ -223,7 +223,7 @@ describe('hookCallNames', () => {
 
   it('says what it read in main.log (info, which the log file keeps; console.log never reaches it)', () => {
     const root = mkdtempSync(join(tmpdir(), 'yogurt-callnames-')); dirs.push(root)
-    const store = openStore(join(root, 'yogurt.db')); stores.push(store)
+    const store = openStore(join(root, 'atta.db')); stores.push(store)
     const m = store.createMeeting({ title: 'Sync', startedAt: 1_000_000, endedAt: null, eventId: null, app: 'FaceTime', attendees: [], state: 'recording' })
     const info = vi.spyOn(console, 'info').mockImplementation(() => {})
     const starts: Array<(m: Meeting) => void> = []
@@ -505,12 +505,12 @@ describe('hookCallNames', () => {
     expect(summary).toContain('0 marked the other side talking')
   })
 
-  it('the app marking only the person using Yogurt does not count as marking the other side', async () => {
+  it('the app marking only the person using Atta does not count as marking the other side', async () => {
     const s = setup()
     s.start()
     s.audio(0, 1_000_100)
     s.store.addSegments([{ meetingId: s.m.id, track: 'them', startMs: 1000, endMs: 3000, text: 'hello', speaker: null }])
-    // Zoom marks Alex (the person using Yogurt, from myNames) as the active speaker and nobody else: whoAt drops
+    // Zoom marks Alex (the person using Atta, from myNames) as the active speaker and nobody else: whoAt drops
     // that mark, so counting it would say the app named a speaker when nothing it said could have named one
     for (let t = 1_000_000; t < 1_005_000; t += 500) s.emit(zoomLine(t, ['Alex Morgan', 'Dana Smith', 'Ann Lee'], 'Alex Morgan', 'Alex Morgan'))
     s.stop(); s.transcribed()

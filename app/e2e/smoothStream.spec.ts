@@ -8,7 +8,7 @@ const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us' }
 const FULL_ANSWER = 'The launch plan, in short:\nThe site goes live on Tuesday.\nThe email goes out on Wednesday morning.'
 
 async function launch(env: Record<string, string> = {}) {
-  const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
+  const userData = mkdtempSync(join(tmpdir(), 'atta-e2e-'))
   const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()

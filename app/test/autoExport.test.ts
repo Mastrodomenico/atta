@@ -333,7 +333,7 @@ describe('createAutoExporter', () => {
       expect(note('2026-03-07 0905 Daily.md')).toContain('(2026-03-07%200905%20Daily%20-%20me.m4a)')
     })
 
-    it('keeps the copy and its link after the recording is deleted in Yogurt, or the option is turned off', async () => {
+    it('keeps the copy and its link after the recording is deleted in Atta, or the option is turned off', async () => {
       const x = make(); x.start()
       const m = add('Sync'); record(m.id, 'me', 'my voice'); await settle(x)
       rmSync(join(recordings!, m.id), { recursive: true })

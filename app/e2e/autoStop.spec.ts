@@ -8,7 +8,7 @@ const main = join(import.meta.dirname, '../out/main/index.js')
 const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us' }
 
 async function launch(o: { settings?: object; env?: Record<string, string> } = {}) {
-  const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
+  const userData = mkdtempSync(join(tmpdir(), 'atta-e2e-'))
   if (o.settings) writeFileSync(join(userData, 'settings.json'), JSON.stringify(o.settings))
   const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...o.env } })
   const page = await app.firstWindow()

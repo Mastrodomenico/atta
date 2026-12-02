@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { floatingType, floatOverFullScreen } from '../src/main/float'
 
 describe('floating windows (widget, card)', () => {
-  it('show over full-screen apps and keep Yogurt in the Dock', () => {
+  it('show over full-screen apps and keep Atta in the Dock', () => {
     const calls: unknown[][] = []
     floatOverFullScreen({ setAlwaysOnTop: (...a: unknown[]) => calls.push(['top', ...a]), setVisibleOnAllWorkspaces: (...a: unknown[]) => calls.push(['all', ...a]) })
     expect(calls).toEqual([
@@ -26,7 +26,7 @@ describe('floating window type', () => {
     expect(floatingType('win32', 'panel', false)).toBe('toolbar')
   })
   it('Linux makes a window that never takes focus a notification, which window managers never focus (#193)', () => {
-    // a toolbar that refuses focus still gets it on some (Mango on Wayland): the keyboard is then stuck on Yogurt
+    // a toolbar that refuses focus still gets it on some (Mango on Wayland): the keyboard is then stuck on Atta
     expect(floatingType('linux', 'panel', false)).toBe('notification')
     expect(floatingType('linux', undefined, false)).toBe('notification')
     expect(floatingType('darwin', 'panel', false)).toBe('panel')

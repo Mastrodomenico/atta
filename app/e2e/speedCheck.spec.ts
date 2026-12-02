@@ -6,7 +6,7 @@ import { join } from 'node:path'
 // @everywhere: the setup speed check of Windows and Linux (fake timings, YOGURT_FAKE_RTF). The Mac CI tries them through YOGURT_FAKE_PLATFORM.
 const main = join(import.meta.dirname, '../out/main/index.js')
 const launch = (env: Record<string, string>) => {
-  const profile = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
+  const profile = mkdtempSync(join(tmpdir(), 'atta-e2e-'))
   return { profile, app: electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, ...env } }) }
 }
 const PARAKEET = 'ggml-parakeet-tdt-0.6b-v3-q8_0.bin'

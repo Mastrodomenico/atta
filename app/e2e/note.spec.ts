@@ -12,7 +12,7 @@ const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us' }
 type Snap = { visible: boolean; view: { kind: string; meetingId: string } | null; notice: { title: string; body: string; meetingId: string } | null }
 
 async function launch(env: Record<string, string> = {}) {
-  const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
+  const userData = mkdtempSync(join(tmpdir(), 'atta-e2e-'))
   const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
@@ -43,7 +43,7 @@ const heard = (page: Page, id: string) => expect.poll(async () => (await page.ev
 
 test('Stop ends recording when its metadata cannot save, and Retry saves without stopping twice', async () => {
   const { app, page, userData } = await launch()
-  const db = new DatabaseSync(join(userData, 'yogurt.db'), { timeout: 5000 })
+  const db = new DatabaseSync(join(userData, 'atta.db'), { timeout: 5000 })
   try {
     const id = await record(app, page)
     await page.getByTestId('note-mine').fill('Remember to send the launch plan.')

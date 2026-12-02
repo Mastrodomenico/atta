@@ -8,7 +8,7 @@ import { openFromCorner } from './cornerNavigation'
 
 for (const theme of ['light', 'dark'] as const) {
   test(`Settings sections in ${theme}`, async ({}, testInfo) => {
-    const profile = mkdtempSync(join(tmpdir(), 'yogurt-settings-'))
+    const profile = mkdtempSync(join(tmpdir(), 'atta-settings-'))
     writeFileSync(join(profile, 'settings.json'), JSON.stringify({ welcomed: true, theme }))
     const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
       ...process.env, YOGURT_USER_DATA: profile, YOGURT_FAKE: '1',

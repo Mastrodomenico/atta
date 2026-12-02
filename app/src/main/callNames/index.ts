@@ -11,7 +11,7 @@ import { readCall, summarize, type AxWindow, type CallKind } from './parse'
  * Nothing is guessed, and nothing leaves the computer.
  */
 
-/** what atta-mac call-watch prints each time it reads: the call windows, or why it could not */
+/** what yogurt-mac call-watch prints each time it reads: the call windows, or why it could not */
 /** macWindows: how many normal windows of the app the Mac itself shows, beside the ones accessibility lists (#138) */
 /** hidden: no call window accessibility can see, but the Mac still has the one that was the call (another desktop, a full
  * screen Space): the call is not over */

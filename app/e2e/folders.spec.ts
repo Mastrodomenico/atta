@@ -8,7 +8,7 @@ import { join } from 'node:path'
 const main = join(import.meta.dirname, '../out/main/index.js')
 
 async function launch(env: Record<string, string> = {}) {
-  const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
+  const userData = mkdtempSync(join(tmpdir(), 'atta-e2e-'))
   // Let the renderer follow Yogurt's appearance setting across reloads.
   const app = await electron.launch({ colorScheme: null, args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
@@ -519,7 +519,7 @@ test('deleting a folder asks first and keeps its meetings; deleting a meeting ta
 })
 
 test('a backup carries folders and which meetings are in them', async () => {
-  const file = join(mkdtempSync(join(tmpdir(), 'yogurt-backup-')), 'Yogurt backup.zip')
+  const file = join(mkdtempSync(join(tmpdir(), 'atta-backup-')), 'Yogurt backup.zip')
   const a = await launch({ YOGURT_BACKUP_PATH: file })
   try {
     await withMeetings(a.app, a.page)

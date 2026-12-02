@@ -75,7 +75,7 @@ const logMedia = (args: string[]) => { mediaCalls.push(args); try { appendFileSy
 let musicPlaying = process.env.YOGURT_FAKE_MUSIC === '1'
 const standupAt = Date.now() + 5 * 60_000
 
-/** Fake mode: the Mac's microphones, as atta-mac mic-devices lists them; the built-in one is the Mac's input */
+/** Fake mode: the Mac's microphones, as yogurt-mac mic-devices lists them; the built-in one is the Mac's input */
 export type FakeMic = { uid: string; name: string; default: boolean }
 const FAKE_MICS: FakeMic[] = [
   { uid: 'BuiltInMicrophoneDevice', name: 'MacBook Pro Microphone', default: true },
