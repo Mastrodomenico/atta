@@ -1,4 +1,4 @@
-import type { CatalogVoices } from '@yogurt/picker'
+import type { CatalogVoices } from '@atta/picker'
 import { join } from 'node:path'
 import { ensureFile, fileNameFor, isVerified, type DownloadDeps } from '../downloader'
 import type { VoiceModelState } from '../../shared/beta'

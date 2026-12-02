@@ -1,4 +1,4 @@
-import { asrCandidates, parakeetKeepsUp, pick, pickAsr, pickBySpeed, speedKey, type Catalog, type CatalogAsr, type Choice, type Hardware } from '@yogurt/picker'
+import { asrCandidates, parakeetKeepsUp, pick, pickAsr, pickBySpeed, speedKey, type Catalog, type CatalogAsr, type Choice, type Hardware } from '@atta/picker'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -558,7 +558,7 @@ export class SetupController {
   }
 
   /**
-   * The first notes model downloads while Yogurt already records: it is tried until it lands (meetings recorded
+   * The first notes model downloads while Atta already records: it is tried until it lands (meetings recorded
    * meanwhile get their notes then). The bigger one follows.
    */
   private startNotes(first: Item, embed: Item) {
@@ -617,7 +617,7 @@ export class SetupController {
     })()
   }
 
-  /** The bigger notes model downloads while Yogurt is already usable. Failing here is not an error screen. */
+  /** The bigger notes model downloads while Atta is already usable. Failing here is not an error screen. */
   private startBackground(item: Item): Promise<void> {
     if (this._state.notesUpgradeSkipped || this.upgradeChange || this.paths?.recommendedLlm) return Promise.resolve()
     if (this.upgradeAbort) return this.upgradeDownload!

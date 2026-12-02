@@ -1,17 +1,17 @@
-appId: so.yogurt.app
-productName: Yogurt
-copyright: Copyright © 2026 Frigade
+appId: app.atta.desktop
+productName: Atta
+copyright: Copyright © 2026 Daniel Mastrodomenico
 # GitHub Releases: every v* tag builds Mac, Windows and Linux (.github/workflows/release.yml).
 # Fixed file names, so releases/latest/download/Yogurt-mac-arm64.dmg (and the Windows and Linux ones) point at the newest.
 # Installed copies update from the same release (latest-mac.yml, latest.yml, latest-linux.yml; src/main/updates.ts).
 # The website links the .dmg and, on Windows and Linux, the -setup copies release.yml adds; latest*.yml keep these names.
 publish:
   provider: github
-  owner: FrigadeHQ
-  repo: yogurt
+  owner: Mastrodomenico
+  repo: atta
   releaseType: release
 extraMetadata:
-  name: yogurt
+  name: atta
 directories:
   # dist/ only: with another output folder electron-builder packs the whole project
   output: dist

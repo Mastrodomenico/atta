@@ -17,7 +17,7 @@ export function RendererRecovery() {
   return <main className="renderer-recovery" data-testid="renderer-recovery">
     <div className="renderer-recovery-titlebar drag" aria-hidden="true" />
     <div className="renderer-recovery-content">
-      <p role="alert">{saveFailed ? t("Yogurt couldn't finish saving") : t("This window couldn't be displayed.")}</p>
+      <p role="alert">{saveFailed ? t("Atta couldn't finish saving") : t("This window couldn't be displayed.")}</p>
       <button autoFocus type="button" className="modal-button primary" onClick={() => {
         // Reload only after main has saved or retained every pending edit.
         if (handoffOpenNotes()) window.location.reload()
@@ -33,8 +33,8 @@ export function RendererFailureTest({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!window.yogurt.fake) return
     const fail = () => setFailed(true)
-    window.addEventListener('yogurt:renderer-fail', fail)
-    return () => window.removeEventListener('yogurt:renderer-fail', fail)
+    window.addEventListener('atta:renderer-fail', fail)
+    return () => window.removeEventListener('atta:renderer-fail', fail)
   }, [])
   if (failed) throw new Error('Renderer recovery test')
   return children

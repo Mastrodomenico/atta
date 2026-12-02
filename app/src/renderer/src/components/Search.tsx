@@ -127,7 +127,7 @@ export function Search({ inSettings = false, folder, folders, onOpen, onNavigate
     { id: 'theme-dark', synonyms: ['theme', 'appearance', 'mode', 'dark'], label: t('Dark theme'), group: t('Appearance'), Icon: Moon, run: () => settingsAction(() => window.yogurt.settings.setTheme('dark')) },
     { id: 'theme-system', synonyms: ['theme', 'appearance', 'mode', 'system'], label: osWords({ mac: t('Match my Mac'), windows: t('Match Windows'), linux: t('Match my system') }), group: t('Appearance'), Icon: Monitor, run: () => settingsAction(() => window.yogurt.settings.setTheme('system')) },
     ...(prefs ? [
-      { id: 'login', label: prefs.openAtLogin ? t('Turn off open at login') : t('Open Yogurt at login'), group: t('Settings'), Icon: LogIn, run: () => settingsAction(() => window.yogurt.settings.setOpenAtLogin(!prefs.openAtLogin)) },
+      { id: 'login', label: prefs.openAtLogin ? t('Turn off open at login') : t('Open Atta at login'), group: t('Settings'), Icon: LogIn, run: () => settingsAction(() => window.yogurt.settings.setOpenAtLogin(!prefs.openAtLogin)) },
       { id: 'auto-stop', label: prefs.stopWhenCallEnds ? t('Keep recording when the call ends') : t('Stop recording when the call ends'), group: t('Settings'), Icon: AudioLines, run: () => settingsAction(() => window.yogurt.settings.setStopWhenCallEnds(!prefs.stopWhenCallEnds)) },
     ] : []),
   ].filter(c => (!c.id.startsWith('theme-') || !!prefs) && (c.id !== 'auto-stop' || prefs?.detectMeetingsAutomatically !== false))
@@ -284,7 +284,7 @@ export function Search({ inSettings = false, folder, folders, onOpen, onNavigate
               <li id="search-ask" data-testid="search-ask" role="option" aria-selected={activeIndex === i} aria-disabled={running}
                 onMouseMove={(e) => hover(e, i)} onClick={() => void ask(row.query)} className="search-row command-row search-ask">
                 <MessageCircle size={16} aria-hidden="true" />
-                <span className="shrink-0">{t('Ask Yogurt')}</span><span aria-hidden="true">·</span><span className="command-label">{row.query}</span>
+                <span className="shrink-0">{t('Ask Atta')}</span><span aria-hidden="true">·</span><span className="command-label">{row.query}</span>
                 {returnKey}
               </li>
             </Fragment>
@@ -344,7 +344,7 @@ export function Search({ inSettings = false, folder, folders, onOpen, onNavigate
         {selected?.kind === 'meeting' && selected.meeting.preview && <div id="search-preview" data-testid="search-preview" className="search-preview">
           <p>{selected.meeting.preview}</p>
         </div>}
-        {error && <p role="alert" className="px-5 pb-3 text-xs text-danger">{t("Yogurt couldn't make that change. Try again.")}</p>}
+        {error && <p role="alert" className="px-5 pb-3 text-xs text-danger">{t("Atta couldn't make that change. Try again.")}</p>}
         <div className="search-footer">
           {enterAsks
             ? <button className="search-ask-hint" data-testid="search-primary-hint" onClick={() => void ask(q.trim())}><kbd>↵</kbd>{t('Ask')}</button>

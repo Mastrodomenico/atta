@@ -115,7 +115,7 @@ type SessionStore = Pick<Store, 'updateMeeting'> & Partial<Pick<Store, 'segments
 type Slot = 'whisper' | 'parakeet' | 'lid'
 /**
  * parakeet-server never answered in a meeting (it won't start here): the next meetings start on whisper instead of
- * finding that out again. Only until Yogurt is started again, when it gets another try.
+ * finding that out again. Only until Atta is started again, when it gets another try.
  */
 let parakeetTrouble: string | null = null
 /** for tests */
@@ -307,7 +307,7 @@ export function hookTranscription(p: {
         const lidSrv = pk && pk.lid !== model ? serverFor(pk.lid, pidBeside('whisper-server-lid.pid'), p.server, { slot: 'lid', keepCpu: process.platform !== 'darwin' }) : undefined
         pkSrv?.resetBudget(); lidSrv?.resetBudget()
         // which engine and why, for reports: the kill switch, Parakeet not there yet, or who reads what
-        console.info('ASR', `${later ? 'a saved recording' : 'meeting start'}: ${!pk ? `whisper (${basename(model)}) reads every language: ${p.parakeetOff?.() ?? (parakeetTrouble && `parakeet-server failed earlier (${parakeetTrouble}); it is tried again when Yogurt is next started`) ?? 'Parakeet is not in use on this computer (not downloaded and checked yet, or too slow here)'}`
+        console.info('ASR', `${later ? 'a saved recording' : 'meeting start'}: ${!pk ? `whisper (${basename(model)}) reads every language: ${p.parakeetOff?.() ?? (parakeetTrouble && `parakeet-server failed earlier (${parakeetTrouble}); it is tried again when Atta is next started`) ?? 'Parakeet is not in use on this computer (not downloaded and checked yet, or too slow here)'}`
           : told ? (parakeetCovers(told) ? `Parakeet (${basename(pk.model)}) reads both tracks, the language is given as ${told}; whisper (${basename(model)}) stands by` : `whisper (${basename(model)}) reads both tracks: Parakeet does not know ${told}`)
           : `Multi-language: whisper (${basename(pk.lid)}) hears each track's language first, then Parakeet (${basename(pk.model)}) reads the languages it covers and whisper (${basename(model)}) the rest`}`)
         // the models take a few seconds to load: start now, so the first chunk does not wait for them (not for a meeting read after it ends)
@@ -372,7 +372,7 @@ export function hookTranscription(p: {
           ...pkTarget, ...(lidSrv ? { lid: beside(lidSrv, 'whisper-server') } : {}), handedOff: () => handedOff,
           onFailed: (f: { track: Track; error: unknown; never: boolean }) => {
             const why = f.error instanceof Error ? f.error.message : String(f.error)
-            if (f.never && !parakeetTrouble) { parakeetTrouble = why; console.warn('ASR', `parakeet-server never answered in this meeting (${why}): the next meetings start on whisper, and it is tried again when Yogurt is next started`) }
+            if (f.never && !parakeetTrouble) { parakeetTrouble = why; console.warn('ASR', `parakeet-server never answered in this meeting (${why}): the next meetings start on whisper, and it is tried again when Atta is next started`) }
             try { p.wantWhisper?.() } catch (e) { console.error('asking for the bigger whisper failed', e) }
           },
           onEngine: (track: Track, engine: string, why: string) => {

@@ -293,7 +293,7 @@ export async function createCompanion(d: CompanionDeps) {
       return
     }
     // no computer name in the open: anyone on the Wi-Fi sees the advert. The phone gets it sealed when pairing, then in hello
-    advertiser.publish({ name: `Yogurt ${saved.id.slice(0, 8)}`, port: saved.port!, txt: { v: '1', id: saved.id, pairing: pairing ? '1' : '0' } })
+    advertiser.publish({ name: `Atta ${saved.id.slice(0, 8)}`, port: saved.port!, txt: { v: '1', id: saved.id, pairing: pairing ? '1' : '0' } })
   }
 
   await refresh()

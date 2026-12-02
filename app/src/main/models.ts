@@ -1,4 +1,4 @@
-import type { Catalog } from '@yogurt/picker'
+import type { Catalog } from '@atta/picker'
 import { lstatSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import type { LocalModel, ModelInventory, RemoveModelResult } from '../shared/models'
@@ -26,7 +26,7 @@ export function modelFiles(catalog: Catalog, installed?: Installed, parakeetOff 
     }
     if (is(installed.lid)) return msg('Detects the spoken language for transcription.')
     if (installed.smallerAsr?.some(is)) return msg('Takes over if a larger transcription model is too slow.')
-    return msg('A transcription model Yogurt isn’t using.')
+    return msg('A transcription model Atta isn’t using.')
   }
   return [
     ...(catalog.parakeet ? [{ id: catalog.parakeet.id, name: catalog.parakeet.name,

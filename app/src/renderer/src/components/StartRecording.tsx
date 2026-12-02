@@ -63,10 +63,10 @@ export function StartRecording({ folderId, onUploaded, onGone, emptyActions, tes
       const result = await window.yogurt.meetings.start(eventId, folderId)
       if ('error' in result) {
         if (result.error === 'gone') { setEvents([]); void load(); onGone?.() }
-        toasts.add({ id: 'start-recording-message', data: { testId: 'start-recording-message' }, title: result.error === 'gone' ? t('That meeting is no longer on your calendar.') : t("Yogurt couldn't start the notes. Try again in a moment.") })
+        toasts.add({ id: 'start-recording-message', data: { testId: 'start-recording-message' }, title: result.error === 'gone' ? t('That meeting is no longer on your calendar.') : t("Atta couldn't start the notes. Try again in a moment.") })
       }
     } catch {
-      toasts.add({ id: 'start-recording-message', data: { testId: 'start-recording-message' }, title: t("Yogurt couldn't start the notes. Try again in a moment.") })
+      toasts.add({ id: 'start-recording-message', data: { testId: 'start-recording-message' }, title: t("Atta couldn't start the notes. Try again in a moment.") })
     } finally { setStarting(false) }
   }
   const choices = recordingChoices(events, now)

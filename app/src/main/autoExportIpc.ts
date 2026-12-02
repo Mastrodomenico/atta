@@ -29,7 +29,7 @@ export function hookAutoExport(d: { settingsFile: string; indexFile: string; sto
     const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
     return r.canceled ? undefined : r.filePaths[0]
   }
-  /** the folder whose offer got "Not now" since Yogurt started: turning recordings on doesn't ask again */
+  /** the folder whose offer got "Not now" since Atta started: turning recordings on doesn't ask again */
   let notNow: string | undefined
   // each time it's turned on or moved, earlier meetings are offered once
   const use = (folder: string) => { notNow = undefined; updateSettings(d.settingsFile, { autoExport: true, autoExportFolder: folder, autoExportAsked: undefined }); exporter.start() }

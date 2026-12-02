@@ -2,5 +2,5 @@
 import type { YogurtApi } from '../../shared/types'
 
 declare global {
-  interface Window { yogurt: YogurtApi }
+  interface Window { atta: YogurtApi }
 }

@@ -83,7 +83,7 @@ export function MeetingRow({ id, recording, paused = false, children, selected, 
     </div>, document.body)}
     {namingFolder && <FolderName onDone={(made) => {
       setNamingFolder(false); focusRow()
-      if (made) void addMeetingsToFolder(made.id, folderTargets).catch(() => toasts.add({ title: t("Yogurt couldn't make that change. Try again.") }))
+      if (made) void addMeetingsToFolder(made.id, folderTargets).catch(() => toasts.add({ title: t("Atta couldn't make that change. Try again.") }))
     }} />}
   </li>
 }

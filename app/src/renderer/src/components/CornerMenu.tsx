@@ -10,9 +10,9 @@ import { dirOf, language, t } from '../../../shared/i18n'
 import { keys } from '../keys'
 import { cornerLinks, cornerRows, knownRelease, newerRelease, restartState } from './cornerMenuModel'
 
-const seenKey = 'yogurt.corner-menu.opened-release'
+const seenKey = 'atta.corner-menu.opened-release'
 // Older builds saved the ready version here when the menu was opened.
-const downloadedKey = 'yogurt.corner-menu.noticed-update'
+const downloadedKey = 'atta.corner-menu.noticed-update'
 function readVersion(key: string) {
   try { return localStorage.getItem(key) } catch { return null }
 }
@@ -116,7 +116,7 @@ export function CornerMenu({ visible, section, recording, go, shortcuts }: { vis
         </Tooltip.Root>
         <Menu.Portal>
           <Menu.Positioner side="top" align="start" sideOffset={8} collisionPadding={8} positionMethod="fixed" className="corner-position">
-            <Menu.Popup aria-label={t('Yogurt menu')} data-testid="corner-menu" data-motion="instant" className="menu-entry corner-menu"
+            <Menu.Popup aria-label={t('Atta menu')} data-testid="corner-menu" data-motion="instant" className="menu-entry corner-menu"
               data-suppress-hover={entering || undefined} onPointerMove={event => {
                 if (entering && (event.movementX || event.movementY)) setEntering(false)
               }}
@@ -141,7 +141,7 @@ export function CornerMenu({ visible, section, recording, go, shortcuts }: { vis
                   {recording && <span className="corner-detail">{t('You can restart after recording')}</span>}</span>
                 {rowDot}
               </Menu.Item>}
-              {restart === 'ready' && failed && <p className="corner-detail" role="alert">{t("Yogurt couldn't restart. Try again.")}</p>}
+              {restart === 'ready' && failed && <p className="corner-detail" role="alert">{t("Atta couldn't restart. Try again.")}</p>}
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>

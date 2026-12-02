@@ -20,7 +20,7 @@ const toConsole: EngineLog = (level, text) => console[level](text)
 
 /**
  * The notes model itself: load, count tokens, write. Used by the worker process. Callers run one thing at a time (the worker's serial()).
- * log: only Yogurt's own lines about memory and fallbacks, never meeting text.
+ * log: only Atta's own lines about memory and fallbacks, never meeting text.
  */
 export function createLlm(o: { platform?: string; log?: EngineLog } = {}) {
   const platform = o.platform ?? process.platform

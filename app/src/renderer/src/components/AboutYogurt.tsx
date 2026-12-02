@@ -39,12 +39,12 @@ export function AboutYogurt() {
     if (current === attempt.current) setError(opened ? null : 'share')
   }
 
-  const message = error === 'copy' ? t("Yogurt couldn't copy.") : error === 'share' ? t("Yogurt couldn't open the share menu.") : ''
-  return <section aria-labelledby="about-yogurt">
-    <h2 id="about-yogurt" className="settings-section-heading">{t('About Yogurt')}</h2>
+  const message = error === 'copy' ? t("Atta couldn't copy.") : error === 'share' ? t("Atta couldn't open the share menu.") : ''
+  return <section aria-labelledby="about-atta">
+    <h2 id="about-atta" className="settings-section-heading">{t('About Atta')}</h2>
     <div className="settings-group settings-backup">
       <p className="settings-label grid" data-settings-skip>
-        <span className={`col-start-1 row-start-1 ${error ? 'invisible' : ''}`}>{t('Like Yogurt? Sharing it or starring it on GitHub helps us keep building it.')}</span>
+        <span className={`col-start-1 row-start-1 ${error ? 'invisible' : ''}`}>{t('Like Atta? Sharing it or starring it on GitHub helps us keep building it.')}</span>
         <span role="status" className={error ? 'col-start-1 row-start-1 text-danger' : 'sr-only'}>{message || (copied ? done : '')}</span>
       </p>
       <div className="settings-backup-actions settings-about-actions">

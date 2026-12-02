@@ -8,7 +8,7 @@ export function MicToggle({ id, state, paused, pill }: { id: string; state?: Mic
   const off = micIsOff(state)
   const pending = !!micPendingAction(state)
   const label = off ? t('Unmute my mic') : t('Mute my mic')
-  const tooltip = off ? t('Unmute my mic in Yogurt') : t('Mute my mic in Yogurt')
+  const tooltip = off ? t('Unmute my mic in Atta') : t('Mute my mic in Atta')
   const Icon = state === 'unconfirmed' ? TriangleAlert : off ? MicOff : Mic
   const props = {
     'data-testid': pill ? 'widget-mic' : 'note-mic',
@@ -40,7 +40,7 @@ export function MicFeedback({ state, paused }: { state?: MicState; paused?: bool
   const off = micIsOff(state)
   const text = pending === 'muting' ? t('Muting mic…') : pending === 'unmuting' ? t('Unmuting mic…')
     : state === 'unconfirmed' ? t('Mic mute couldn’t be confirmed.') : state === 'still-off' ? t('Mic is still off. Try again.')
-    : off && paused ? t('Mic will stay off on resume') : off ? t('Mic off in Yogurt') : t('Mic on in Yogurt')
+    : off && paused ? t('Mic will stay off on resume') : off ? t('Mic off in Atta') : t('Mic on in Atta')
   const quiet = !state || state === 'on' || (state === 'off' && !paused)
   if (pending) return <p role="status" className={slow === pending ? 'mic-pending-status' : 'sr-only'}>{slow === pending ? text : ''}</p>
   return <p role="status" className={quiet ? 'sr-only' : 'mic-feedback'}>{text}</p>

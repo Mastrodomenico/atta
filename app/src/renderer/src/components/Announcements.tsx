@@ -108,7 +108,7 @@ export function Announcements({ covered = false }: { covered?: boolean }) {
     setVisible(false)
   }
   if (visible === null) return null
-  const cards: Announcement[] = visible ? [{ id: 'granola', title: t('Use Granola?'), body: t('Connect Granola to bring your meetings into Yogurt.'), action: t('Import now'), art: <ImportAnnouncementArt />,
+  const cards: Announcement[] = visible ? [{ id: 'granola', title: t('Use Granola?'), body: t('Connect Granola to bring your meetings into Atta.'), action: t('Import now'), art: <ImportAnnouncementArt />,
     open: async () => {
       try { await clear(); window.yogurt.nav.go('/settings/import') }
       catch { toasts.add({ title: t("Couldn't save your changes") }) }

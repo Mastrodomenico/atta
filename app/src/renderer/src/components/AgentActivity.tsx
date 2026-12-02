@@ -54,7 +54,7 @@ export function AgentActivity({ turn, onSource, answerVisible = !!turn.answer }:
   const active = running && current?.call?.status === 'running'
   const thinking = useThinkingWord(`${turn.id}/${turn.startedAt ?? ''}`, running && !turn.answer && !active && (!!steps.length || !turn.step || turn.step.kind === 'thinking'))
   const tick = Math.floor((elapsed ?? 0) / STEP_EVERY_MS)
-  const label = turn.status === 'failed' ? t("Yogurt couldn't answer that.") : turn.status === 'stopped' ? t('Stopped')
+  const label = turn.status === 'failed' ? t("Atta couldn't answer that.") : turn.status === 'stopped' ? t('Stopped')
     : !running ? t('Meeting activity') : turn.answer ? t('Writing the answer…')
       : active ? agentStepText(current!) : steps.length || !turn.step || turn.step.kind === 'thinking' ? thinking : stepText(turn.step, tick)
   const dots = running && !answerVisible && <ThinkingDots />

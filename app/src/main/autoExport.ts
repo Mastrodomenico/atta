@@ -157,7 +157,7 @@ export function createAutoExporter(d: {
 
   /** a whole file or none: a syncing app never sees half of one */
   async function whole(file: string, put: (tmp: string) => Promise<void>) {
-    const tmp = join(dirname(file), `.${randomUUID()}.yogurt-tmp`)
+    const tmp = join(dirname(file), `.${randomUUID()}.atta-tmp`)
     try {
       await put(tmp)
       await rename(tmp, file)
@@ -166,7 +166,7 @@ export function createAutoExporter(d: {
 
   /**
    * Each side's recording beside the note, copied again only when its size changed (a resumed meeting). A copy stays,
-   * with its link, after its recording is deleted in Yogurt. A file of that name that isn't ours is left alone,
+   * with its link, after its recording is deleted in Atta. A file of that name that isn't ours is left alone,
    * unless it is the same size: then it is ours from before the index was lost.
    */
   async function copyAudio(dir: string, id: string, noteName: string, was: AudioCopies = {}): Promise<AudioCopies> {

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { AFTER_MEETING_RTF } from '@yogurt/picker'
+import { AFTER_MEETING_RTF } from '@atta/picker'
 import type { SpeedDeps, SpeedResult } from '../setup'
 import { createWhisperServer, type WhisperServer } from './server'
 import { createParakeetReader, createTranscriber } from './transcribe'

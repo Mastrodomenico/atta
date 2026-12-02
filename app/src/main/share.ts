@@ -61,7 +61,7 @@ export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segment
     let staging: string | undefined
     try {
       // Stage on the destination's filesystem: a failed write must not truncate an earlier export.
-      staging = await mkdtemp(join(dirname(path), '.yogurt-export-'))
+      staging = await mkdtemp(join(dirname(path), '.atta-export-'))
       const file = join(staging, 'notes.md')
       await writeFile(file, toMarkdownFile(m, notesOf(d.store, m.id, side).md, d.store.segments(m.id), d.includeRecordingCredit()), 'utf8')
       await rename(file, path)

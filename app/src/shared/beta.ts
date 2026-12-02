@@ -8,7 +8,7 @@ export const BETA_FEATURES = [
   {
     key: 'tellSpeakersApart',
     title: msg('Tell speakers apart'),
-    description: msg('After a meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. It all happens on this computer. Turning this on downloads a small model, about 100 MB.'),
+    description: msg('After a meeting, Atta tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. It all happens on this computer. Turning this on downloads a small model, about 100 MB.'),
   },
   {
     key: 'askAgent',

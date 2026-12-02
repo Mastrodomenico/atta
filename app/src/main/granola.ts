@@ -79,7 +79,7 @@ type Note = {
   transcript?: Line[] | null
 }
 type Page = { hasMore: boolean; cursor: string | null }
-const invalid = () => new Refusal(t("Yogurt couldn't read Granola's response. Try again."))
+const invalid = () => new Refusal(t("Atta couldn't read Granola's response. Try again."))
 
 function fromNote(note: Note): Args {
   const start = note.calendar_event?.scheduled_start_time || note.created_at

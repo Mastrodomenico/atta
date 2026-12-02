@@ -28,7 +28,7 @@ let expanded = false
 
 export function CalendarSettings({ connect = false, access, onAccessChanged }: { connect?: boolean; access?: Access; onAccessChanged?(): void } = {}) {
   // Windows and Linux: calendars are pasted calendar links, connected and removed here (and in the first run)
-  const link = !!globalThis.window?.yogurt?.capabilities?.calendarLink
+  const link = !!globalThis.window?.atta?.capabilities?.calendarLink
   const [view, setView] = useState<Awaited<ReturnType<typeof window.yogurt.calendar.list>>>()
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(new Set<string>())
@@ -85,7 +85,7 @@ export function CalendarSettings({ connect = false, access, onAccessChanged }: {
     try { if (!await window.yogurt.calendar.removeLink(id)) throw new Error('Calendar unavailable') } catch { setError(true) } finally { setBusy(false); reload() }
   }
   const summary = !view ? t('Loading calendars…')
-    : view.status === 'error' ? t("Yogurt couldn't read your calendars.")
+    : view.status === 'error' ? t("Atta couldn't read your calendars.")
     : view.status !== 'granted' ? (link ? t('Connect a calendar to see your meetings.') : t('Allow calendar access to choose your calendars.'))
     : !view.calendars.length ? (link ? t('Connect a calendar to see your meetings.') : t('No calendars found on this Mac.'))
     : !selected.length ? t('No calendars selected.')
@@ -101,13 +101,13 @@ export function CalendarSettings({ connect = false, access, onAccessChanged }: {
       <button type="button" data-testid="calendar-settings-toggle" aria-expanded={open} aria-controls="settings-calendar-list" onClick={() => { expanded = !open; setOpen(expanded) }} className="settings-row settings-disclosure">
         <span className="settings-row-copy">
           <LoadingContent pending={!view} skeleton={<span className="settings-label settings-calendar-summary"><span className="loading-bar" style={{ width: 150 }} /></span>}><span data-testid="calendar-settings-summary" className="settings-label settings-calendar-summary" title={summary}>{summary}</span></LoadingContent>
-          <span className="settings-description block">{t('Yogurt reads these calendars and never changes them.')}</span>
+          <span className="settings-description block">{t('Atta reads these calendars and never changes them.')}</span>
         </span>
         <span className="settings-row-arrow"><ChevronDown size={16} aria-hidden="true" /></span>
       </button>
       <CalendarDisclosure id="settings-calendar-list" open={open}><div className="settings-calendar-list">
         <LoadingContent pending={!view} skeleton={<Loading layout="calendars" />}>{view && <>{readFailed && <div className="settings-row">
-            <p className="settings-description settings-row-copy">{t("Yogurt couldn't read your calendars.")}</p>
+            <p className="settings-description settings-row-copy">{t("Atta couldn't read your calendars.")}</p>
             <button className="workspace-button" onClick={reload}>{t('Try again')}</button>
           </div>}
           {!link && sys === 'granted' && !view.calendars.some((c) => !c.link) && <p className="settings-row settings-description">{t('No calendars found on this Mac.')}</p>}

@@ -14,7 +14,7 @@ export class WidgetModel {
   private get mac() { return this.os === 'darwin' }
   /** Windows blocks desktop apps from the mic in its Privacy settings; Linux has no such switch, so its sound settings */
   private noMic(): string {
-    return this.os === 'win32' ? t("Yogurt can't hear your mic. Turn on microphone access for desktop apps in Windows Settings.") : t("Yogurt can't hear your mic. Check your sound settings.")
+    return this.os === 'win32' ? t("Atta can't hear your mic. Turn on microphone access for desktop apps in Windows Settings.") : t("Atta can't hear your mic. Check your sound settings.")
   }
   private m: { id: string; title: string; startedAt: number; transcriptionManual?: boolean; transcriptionDeferred?: boolean } | null = null
   private kind: 'recording' | 'captured' = 'recording'
@@ -74,16 +74,16 @@ export class WidgetModel {
     const passed = now >= this.textHintAt + NOTICE_OPEN_MS ? { passed: true as const } : {}
     if (this.kind === 'recording') {
       if (now < this.hiccupUntil) note = { tone: 'hiccup', text: this.pausedAt !== null ? t('Recording is still paused after an interruption.') : t('Recording resumed after an interruption.') }
-      else if (muted && this.missingAudio.has('systemAudio')) note = { tone: 'hint', code: 'no-system-audio', text: t("Mic off. Yogurt can’t hear call audio.") }
-      else if (!muted && this.missingAudio.size === 2) note = { tone: 'hint', code: 'no-mic', missingAudio: ['mic', 'systemAudio'], text: this.mac ? t("Yogurt can't hear your microphone or the call. Turn on microphone and call audio in System Settings.") : this.noMic() }
-      else if (!muted && this.missingAudio.has('mic')) note = { tone: 'hint', code: 'no-mic', text: this.mac ? t("Yogurt can't hear your mic. Allow it in System Settings.") : this.noMic() }
-      else if (this.missingAudio.has('systemAudio')) note = { tone: 'hint', code: 'no-system-audio', text: this.mac ? t("Yogurt can't hear the call audio. Allow it in System Settings.") : t("Yogurt can't hear the call audio on this computer.") }
-      else if (this.textHint === 'live-paused') note = { tone: 'hint', text: t('Live transcription paused. Yogurt will finish the transcript from the recording after the meeting.'), ...passed }
-      else if (this.textHint === 'transcribe-failed') note = { tone: 'hint', text: t('Some lines are missing for now. Yogurt will fill them in from the recording after the meeting.'), ...passed }
+      else if (muted && this.missingAudio.has('systemAudio')) note = { tone: 'hint', code: 'no-system-audio', text: t("Mic off. Atta can’t hear call audio.") }
+      else if (!muted && this.missingAudio.size === 2) note = { tone: 'hint', code: 'no-mic', missingAudio: ['mic', 'systemAudio'], text: this.mac ? t("Atta can't hear your microphone or the call. Turn on microphone and call audio in System Settings.") : this.noMic() }
+      else if (!muted && this.missingAudio.has('mic')) note = { tone: 'hint', code: 'no-mic', text: this.mac ? t("Atta can't hear your mic. Allow it in System Settings.") : this.noMic() }
+      else if (this.missingAudio.has('systemAudio')) note = { tone: 'hint', code: 'no-system-audio', text: this.mac ? t("Atta can't hear the call audio. Allow it in System Settings.") : t("Atta can't hear the call audio on this computer.") }
+      else if (this.textHint === 'live-paused') note = { tone: 'hint', text: t('Live transcription paused. Atta will finish the transcript from the recording after the meeting.'), ...passed }
+      else if (this.textHint === 'transcribe-failed') note = { tone: 'hint', text: t('Some lines are missing for now. Atta will fill them in from the recording after the meeting.'), ...passed }
       else if (this.textHint === 'no-speech-model') note = { tone: 'hint', text: t("The speech model isn't ready yet, so only audio is being saved."), ...passed }
-      else if (this.textHint === 'falling-behind') note = { tone: 'hint', text: t('Yogurt is falling behind. Some lines may be missing.'), ...passed }
+      else if (this.textHint === 'falling-behind') note = { tone: 'hint', text: t('Atta is falling behind. Some lines may be missing.'), ...passed }
     }
-    else if (this.savePending) note = { tone: 'hint', text: t('Recording stopped. Open Yogurt to finish saving.') }
+    else if (this.savePending) note = { tone: 'hint', text: t('Recording stopped. Open Atta to finish saving.') }
     else if (this.micState === 'unconfirmed') note = { tone: 'hint', text: t('Mic mute couldn’t be confirmed.') }
     return {
       ...(this.micState !== 'on' ? { micState: this.micState } : {}),

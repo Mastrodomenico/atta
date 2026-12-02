@@ -9,9 +9,9 @@ export type CallSample = {
   ms: number
   /** who the app marks as talking right now */
   speaking: string[]
-  /** everyone the app shows in the call, the person using Yogurt too */
+  /** everyone the app shows in the call, the person using Atta too */
   participants: string[]
-  /** the person using Yogurt, when the app says which one they are ("(me)", "You") */
+  /** the person using Atta, when the app says which one they are ("(me)", "You") */
   me: string | null
   /** false: the app could not be read at this moment (no window, no permission) */
   ok?: boolean
@@ -30,7 +30,7 @@ const SUFFIX = /^(jr|sr|ii|iii|iv|phd|md|esq)\.?$/
  * A name for comparing only. Exchange and Outlook calendars write "Okafor, Riley" where the call apps write
  * "Riley Okafor", so a bare "family, given" comma is flipped and the two forms compare equal. Without this the
  * people a call shows are added to the meeting a second time, beside the ones the calendar already gave, and the
- * person using Yogurt is not recognised as themselves when the two sources disagree on the order. Only the bare
+ * person using Atta is not recognised as themselves when the two sources disagree on the order. Only the bare
  * two-part form is flipped: an email, more than one comma, a name suffix, or a trailing qualifier a directory
  * appends ("Okafor, Riley (Contoso)") is left as it is, and still compares unequal to the call's form.
  */
@@ -84,7 +84,7 @@ function steadyMarks(sorted: CallSample[], atMs: number, o: Opts): Set<string> {
 }
 
 /**
- * How many readings marked someone who is not the person using Yogurt. Marks of the person themselves are the
+ * How many readings marked someone who is not the person using Atta. Marks of the person themselves are the
  * only ones whoAt() throws away, so counting every mark would say the app named a speaker when nothing it said
  * could ever have named one.
  */
@@ -133,7 +133,7 @@ export function nameFor(span: { startMs: number; endMs: number }, samples: CallS
   return best && best[1] > MOST * (span.endMs - span.startMs) ? best[0] : null
 }
 
-/** Everyone seen in the call but the person using Yogurt, each once, in the order first seen */
+/** Everyone seen in the call but the person using Atta, each once, in the order first seen */
 export function othersIn(samples: CallSample[], o: Opts = {}): string[] {
   const out = new Map<string, string>()
   for (const s of samples) for (const p of s.participants) if (!isMe(p, s, o) && !out.has(norm(p))) out.set(norm(p), p)
