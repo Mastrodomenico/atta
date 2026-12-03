@@ -145,8 +145,10 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
         const answer = await listRemoteModels({ baseUrl, apiKey })
         return answer.ok ? { ok: true } : { ok: false, error: answer.error }
       }
-      const res = await fetch('https://api.deepgram.com/v1/projects', { headers: { authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(15_000) })
-      return res.ok ? { ok: true } : { ok: false, error: `api.deepgram.com answered ${res.status}` }
+      const res = await fetch('https://api.deepgram.com/v1/projects', { headers: { authorization: `Token ${apiKey}` }, signal: AbortSignal.timeout(15_000) })
+      // 403: the key authenticated but may only transcribe (no project scope) — still a working key for listening
+      if (res.ok || res.status === 403) return { ok: true }
+      return { ok: false, error: res.status === 401 ? 'Deepgram did not accept this key (401). Check it was copied whole.' : `api.deepgram.com answered ${res.status}` }
     } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) } }
   })
   // Settings → AI provider / Transcription: the models an OpenAI-compatible service offers (GET /v1/models)

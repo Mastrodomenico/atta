@@ -34,11 +34,12 @@ export function transcriptionRemoteConfig(s: Settings): RemoteAsrConfig | undefi
 export type SocketLike = {
   send(data: string | ArrayBuffer | Buffer): void
   close(): void
+  onopen: ((e: unknown) => void) | null
   onmessage: ((e: { data: unknown }) => void) | null
   onerror: ((e: unknown) => void) | null
   onclose: ((e: unknown) => void) | null
 }
-export type RemoteDeps = { socket?: (url: string) => SocketLike; fetch?: typeof fetch; wait?: (ms: number) => Promise<void> }
+export type RemoteDeps = { socket?: (url: string, protocols: string[]) => SocketLike; fetch?: typeof fetch; wait?: (ms: number) => Promise<void> }
 
 /** the socket's own words (its URL's key never belongs in a log) */
 const saidUrl = (url: string): string => url.replace(/([?&])token=[^&]+/gi, '$1token=…')
@@ -58,26 +59,41 @@ class DeepgramStream {
   interim: { startMs: number; endMs: number; text: string } | undefined
   failed: unknown
   private ws: SocketLike
-  constructor(url: string, socket: (url: string) => SocketLike, log: (kind: 'info' | 'warn', message: string) => void) {
-    this.ws = socket(url)
+  /** audio cut before the socket opened: a CONNECTING socket throws on send, so it waits here */
+  private pending: Buffer[] = []
+  private open = false
+  private keepAlive: ReturnType<typeof setInterval> | undefined
+  constructor(url: string, protocols: string[], socket: (url: string, protocols: string[]) => SocketLike, log: (kind: 'info' | 'warn', message: string) => void) {
+    this.ws = socket(url, protocols)
+    this.ws.onopen = () => {
+      this.open = true
+      for (const b of this.pending.splice(0)) this.ws.send(b)
+      // Deepgram ends a stream after about 10 s without audio: a quiet stretch of the call must not end it
+      this.keepAlive = setInterval(() => { try { this.ws.send(JSON.stringify({ type: 'KeepAlive' })) } catch { /* closing */ } }, 5000)
+      log('info', `Deepgram's stream opened (${saidUrl(url)})`)
+    }
     this.ws.onmessage = (e) => this.onMessage(e.data)
     this.ws.onerror = (e) => { this.failed ??= e; log('warn', `Deepgram's stream failed (${saidUrl(url)})`) }
-    this.ws.onclose = () => { this.failed ??= new Error('Deepgram closed the stream') }
-    log('info', `Deepgram's stream opened (${saidUrl(url)})`)
+    this.ws.onclose = () => { this.failed ??= new Error('Deepgram closed the stream'); this.clear() }
   }
+  private clear() { if (this.keepAlive) clearInterval(this.keepAlive); this.keepAlive = undefined }
+  private send(b: Buffer) { if (this.open) this.ws.send(b); else this.pending.push(b) }
   private onMessage(data: unknown) {
-    let said: { is_final?: boolean; start?: number; end?: number; transcript?: string }
+    // a Results message: { type: 'Results', start, duration, is_final, channel: { alternatives: [{ transcript }] } }
+    let said: { type?: string; is_final?: boolean; start?: number; duration?: number; channel?: { alternatives?: Array<{ transcript?: string }> } }
     try { said = JSON.parse(data instanceof Buffer ? data.toString() : String(data)) } catch { return }
-    if (typeof said.start !== 'number' || typeof said.end !== 'number' || !said.transcript?.trim()) return
+    if (said.type !== undefined && said.type !== 'Results') return
+    const text = said.channel?.alternatives?.[0]?.transcript
+    if (typeof said.start !== 'number' || typeof said.duration !== 'number' || !text?.trim()) return
     // Deepgram's times are seconds from this stream's first sample: the track's origin makes them meeting time
-    const startMs = (this.originMs ?? 0) + Math.round(said.start * 1000), endMs = (this.originMs ?? 0) + Math.round(said.end * 1000)
-    if (said.is_final) { this.finals.push({ startMs, endMs, text: said.transcript }); this.interim = undefined }
-    else this.interim = { startMs, endMs, text: said.transcript }
+    const startMs = (this.originMs ?? 0) + Math.round(said.start * 1000), endMs = startMs + Math.round(said.duration * 1000)
+    if (said.is_final) { this.finals.push({ startMs, endMs, text }); this.interim = undefined }
+    else this.interim = { startMs, endMs, text }
   }
   /** a chunk goes out, and its lines come back: the finals that cover it, or the interim as a partial */
   async push(chunk: Chunk, o: { partial?: boolean } | undefined, wait: (ms: number) => Promise<void>): Promise<Line[]> {
     if (this.failed) throw this.failed
-    this.ws.send(pcmBytes(chunk.samples))
+    this.send(pcmBytes(chunk.samples))
     const endMs = chunk.startMs + Math.round(chunk.samples.length / 16)
     const overlaps = (l: { startMs: number; endMs: number }) => l.startMs < endMs && l.endMs > chunk.startMs
     // the answer needs a moment to come back: poll for it, but never longer than about the audio's own worth
@@ -93,7 +109,12 @@ class DeepgramStream {
       return [{ track: chunk.track, startMs: Math.max(this.interim.startMs, chunk.startMs), endMs: Math.min(this.interim.endMs, endMs), text: this.interim.text }]
     return lines
   }
-  stop() { try { this.ws.close() } catch { /* it was already gone */ } }
+  stop() {
+    this.clear()
+    // CloseStream lets Deepgram send its last finals before the socket goes
+    try { if (this.open) this.ws.send(JSON.stringify({ type: 'CloseStream' })) } catch { /* already gone */ }
+    try { this.ws.close() } catch { /* it was already gone */ }
+  }
 }
 
 /**
@@ -105,12 +126,13 @@ export function createDeepgramTranscribe(config: { apiKey: string; model?: strin
   const wait = deps.wait ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)))
   const model = config.model?.trim() || 'nova-3'
   const streams = new Map<string, DeepgramStream>()
-  // Node's WebSocket cannot set headers, so Deepgram's key goes with the URL (its token parameter)
-  const url = (language?: string) => `wss://api.deepgram.com/v1/listen?encoding=linear16&sample_rate=16000&channels=1&smart_format=true&model=${encodeURIComponent(model)}&token=${encodeURIComponent(config.apiKey)}${language ? `&language=${encodeURIComponent(language)}` : ''}`
+  // Node's WebSocket cannot set headers: Deepgram takes the key as the 'token' subprotocol (never in the URL).
+  // No pinned language means the spoken setting is automatic: nova's multi-language mode, not Deepgram's English default.
+  const url = (language?: string) => `wss://api.deepgram.com/v1/listen?encoding=linear16&sample_rate=16000&channels=1&smart_format=true&interim_results=true&model=${encodeURIComponent(model)}&language=${encodeURIComponent(language || 'multi')}`
   const read: Transcribe = async (chunk, o) => {
     let stream = streams.get(chunk.track)
     if (!stream || stream.failed) {
-      stream = new DeepgramStream(url(config.language?.()), deps.socket ?? ((u) => new WebSocket(u) as unknown as SocketLike), log)
+      stream = new DeepgramStream(url(config.language?.()), ['token', config.apiKey], deps.socket ?? ((u, p) => new WebSocket(u, p) as unknown as SocketLike), log)
       streams.set(chunk.track, stream)
     }
     stream.originMs ??= chunk.startMs

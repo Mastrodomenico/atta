@@ -17,23 +17,32 @@ const chunk = (startMs: number, seconds = 0.1): Chunk => ({ track: 'me', startMs
 /** a sealed key as it sits in settings.json (the scrambling without a keychain: base64 behind "b:") */
 const sealed = (plain: string) => 'b:' + Buffer.from(plain, 'utf8').toString('base64')
 
-/** a stand-in Deepgram socket: every sent chunk comes back as one final, or as an interim when partial */
+/** a stand-in Deepgram socket: opens on the next tick, answers every sent audio chunk with one Results message
+ * in Deepgram's real shape ({ type, start, duration, is_final, channel.alternatives[0].transcript }) */
 function fakeSocket(replies: Array<{ start: number; end: number; transcript: string; is_final?: boolean }>) {
   const sent: Buffer[] = []
+  const control: string[] = []
+  const protocols: string[][] = []
   let socket: SocketLike
-  const make = (): SocketLike => {
+  let opened = false
+  const make = (_url?: string, p: string[] = []): SocketLike => {
+    protocols.push(p)
     socket = {
       send: (data) => {
+        // a real socket throws while CONNECTING
+        if (!opened) throw new Error('InvalidStateError: still connecting')
+        if (typeof data === 'string') { control.push(data); return }
         sent.push(Buffer.from(data as Buffer))
         const r = replies.shift()
-        if (r) setImmediate(() => socket.onmessage?.({ data: JSON.stringify(r) }))
+        if (r) setImmediate(() => socket.onmessage?.({ data: JSON.stringify({ type: 'Results', start: r.start, duration: r.end - r.start, is_final: !!r.is_final, channel: { alternatives: [{ transcript: r.transcript }] } }) }))
       },
       close: () => {},
-      onmessage: null, onerror: null, onclose: null,
+      onopen: null, onmessage: null, onerror: null, onclose: null,
     }
+    setImmediate(() => { opened = true; socket.onopen?.({}) })
     return socket
   }
-  return { make, sent, fail: (e?: unknown) => { socket.onerror?.(e ?? new Error('the stream broke')) } }
+  return { make, sent, control, protocols, fail: (e?: unknown) => { socket.onerror?.(e ?? new Error('the stream broke')) } }
 }
 
 const say = (text: string) => `what the service said: ${text}`
@@ -58,14 +67,17 @@ describe('Deepgram streaming', () => {
     const sock = fakeSocket([{ start: 0, end: 0.1, transcript: say('Hola'), is_final: true }])
     const said: string[] = []
     const { read } = createDeepgramTranscribe({ apiKey: 'a key', model: 'nova-3', language: () => 'es' }, {
-      socket: (u) => { urls.push(u); return sock.make() },
+      socket: (u, p) => { urls.push(u); return sock.make(u, p) },
       wait,
     }, (kind, message) => { if (kind === 'info') said.push(message) })
     await read(chunk(2000))
     expect(urls[0]).toContain('language=es')
     expect(urls[0]).toContain('model=nova-3')
     expect(urls[0]).toContain('smart_format=true')
-    expect(urls[0]).toContain('token=')
+    // the key goes as Deepgram's 'token' subprotocol, never in the URL or the log
+    expect(urls[0]).not.toContain('a%20key')
+    expect(urls[0]).not.toContain('token=')
+    expect(sock.protocols[0]).toEqual(['token', 'a key'])
     expect(said.join(' ')).not.toContain('a key')
   })
   it('gives a partial reading from the interim', async () => {
@@ -76,6 +88,33 @@ describe('Deepgram streaming', () => {
     }, () => {})
     const lines = await read(chunk(3000), { partial: true })
     expect(lines).toEqual([{ track: 'me', startMs: 3000, endMs: 3100, text: say('Hello there') }])
+  })
+})
+
+describe('Deepgram streaming, connection details', () => {
+  it('asks for multi-language when the spoken setting is automatic (Deepgram would otherwise assume English)', async () => {
+    const urls: string[] = []
+    const sock = fakeSocket([{ start: 0, end: 0.1, transcript: say('Oi'), is_final: true }])
+    const { read } = createDeepgramTranscribe({ apiKey: 'k', language: () => undefined }, { socket: (u, p) => { urls.push(u); return sock.make(u, p) }, wait }, () => {})
+    await read(chunk(0))
+    expect(urls[0]).toContain('language=multi')
+  })
+  it('holds audio cut before the socket opens instead of failing over, and closes the stream politely', async () => {
+    const sock = fakeSocket([{ start: 0, end: 0.1, transcript: say('First words'), is_final: true }])
+    const { read, stop } = createDeepgramTranscribe({ apiKey: 'k', language: () => 'pt' }, { socket: sock.make, wait }, () => {})
+    // the first chunk arrives while the socket is still CONNECTING
+    const lines = await read(chunk(0))
+    expect(sock.sent.length).toBe(1)
+    expect(lines.map(l => l.text)).toEqual([say('First words')])
+    stop()
+    expect(sock.control).toContain(JSON.stringify({ type: 'CloseStream' }))
+  })
+  it('ignores Deepgram messages that are not Results', async () => {
+    const sock = fakeSocket([])
+    const { read } = createDeepgramTranscribe({ apiKey: 'k', language: () => 'en' }, { socket: sock.make, wait: async () => { await new Promise(r => setTimeout(r, 0)) } }, () => {})
+    const p = read(chunk(0), { partial: true })
+    await new Promise(r => setTimeout(r, 5))
+    expect(await p).toEqual([])
   })
 })
 
