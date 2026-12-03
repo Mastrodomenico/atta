@@ -74,6 +74,8 @@ class DeepgramStream {
   /** how many Finalize answers came back */
   private flushes = 0
   private heardOnce = false
+  /** when Deepgram last said anything (ms): a quiet stream with no interim pending has nothing more to give */
+  private lastSaid = 0
   private log: (kind: 'info' | 'warn', message: string) => void
   constructor(url: string, protocols: string[], socket: (url: string, protocols: string[]) => SocketLike, log: (kind: 'info' | 'warn', message: string) => void) {
     this.log = log
@@ -123,6 +125,7 @@ class DeepgramStream {
     let said: { type?: string; is_final?: boolean; from_finalize?: boolean; start?: number; duration?: number; channel?: { alternatives?: Array<{ transcript?: string }> } }
     try { said = JSON.parse(data instanceof Buffer ? data.toString() : String(data)) } catch { return }
     if (said.type !== undefined && said.type !== 'Results') return
+    this.lastSaid = Date.now()
     if (said.from_finalize) this.flushes++
     const text = said.channel?.alternatives?.[0]?.transcript
     if (typeof said.start !== 'number' || typeof said.duration !== 'number' || !text?.trim()) return
@@ -148,11 +151,15 @@ class DeepgramStream {
     }
     const target = this.flushes + 1
     this.send(JSON.stringify({ type: 'Finalize' }))
-    // Finalize answers within a few hundred ms; no buffered audio may mean no answer at all, so never wait long
+    // Finalize answers within a few hundred ms. When Deepgram's own endpointing already closed the words at the pause,
+    // nothing is left to finalize and no answer comes: stop once the stream has gone quiet with no interim pending,
+    // or every final waits the whole limit and the lines pile up behind each other.
     for (const t0 = Date.now(); Date.now() - t0 < 2500;) {
       await wait(40)
       if (this.failed) throw this.failed
       if (this.flushes >= target) break
+      const quiet = Date.now() - Math.max(this.lastSaid, t0) >= 350
+      if (quiet && !this.interim) break
     }
     const mine = this.finals.filter(l => l.startMs < endMs)
     this.finals = this.finals.filter(l => l.startMs >= endMs)

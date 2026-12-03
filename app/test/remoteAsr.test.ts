@@ -19,7 +19,7 @@ const sealed = (plain: string) => 'b:' + Buffer.from(plain, 'utf8').toString('ba
 
 /** a stand-in Deepgram socket: opens on the next tick, answers every sent audio chunk with one Results message
  * in Deepgram's real shape ({ type, start, duration, is_final, channel.alternatives[0].transcript }) */
-function fakeSocket(replies: Array<{ start: number; end: number; transcript: string; is_final?: boolean }>) {
+function fakeSocket(replies: Array<{ start: number; end: number; transcript: string; is_final?: boolean }>, o: { answerFinalize?: boolean } = {}) {
   const sent: Buffer[] = []
   const control: string[] = []
   const protocols: string[][] = []
@@ -34,7 +34,7 @@ function fakeSocket(replies: Array<{ start: number; end: number; transcript: str
         if (typeof data === 'string') {
           control.push(data)
           // Deepgram answers a Finalize with a Results message marked from_finalize
-          if (JSON.parse(data).type === 'Finalize') setImmediate(() => socket.onmessage?.({ data: JSON.stringify({ type: 'Results', from_finalize: true, is_final: true, start: 0, duration: 0, channel: { alternatives: [{ transcript: '' }] } }) }))
+          if (JSON.parse(data).type === 'Finalize' && o.answerFinalize !== false) setImmediate(() => socket.onmessage?.({ data: JSON.stringify({ type: 'Results', from_finalize: true, is_final: true, start: 0, duration: 0, channel: { alternatives: [{ transcript: '' }] } }) }))
           return
         }
         sent.push(Buffer.from(data as Buffer))
@@ -139,6 +139,14 @@ describe('Deepgram streaming on the whisper pipeline', () => {
     expect(sock.sent.map(b => b.length)).toEqual([3200 * 2, 3200 * 2])
     expect(sock.control).toContain(JSON.stringify({ type: 'Finalize' }))
     expect(final).toEqual([{ track: 'me', startMs: 10_000, endMs: 10_400, text: say('Bom dia') }])
+  })
+  it("doesn't wait out the limit when Deepgram already closed the words at the pause (no Finalize answer)", async () => {
+    const sock = fakeSocket([{ start: 0, end: 0.1, transcript: say('Já fechado'), is_final: true }], { answerFinalize: false })
+    const { read } = createDeepgramTranscribe({ apiKey: 'k', language: () => 'pt' }, { socket: sock.make }, () => {})
+    const t0 = Date.now()
+    const lines = await read(chunk(0))
+    expect(lines.map(l => l.text)).toEqual([say('Já fechado')])
+    expect(Date.now() - t0).toBeLessThan(1200)
   })
   it('puts words after a silence that was never sent back on meeting time', async () => {
     const sock = fakeSocket([
