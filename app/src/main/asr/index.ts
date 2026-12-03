@@ -410,7 +410,7 @@ export function hookTranscription(p: {
     const remoteCfg = later || isFake() ? undefined : p.remote?.()
     if (remoteCfg) {
       const localRead = transcribe
-      const remote = createRemoteTranscribe({ ...remoteCfg, language: () => options?.language ?? whisperLanguage(spokenNow()) })
+      const remote = createRemoteTranscribe({ ...remoteCfg, language: () => options?.language ?? whisperLanguage(spokenNow()) }, {}, (kind, message) => console[kind]('ASR', message))
       console.info('ASR', `${remoteCfg.provider === 'deepgram' ? `Deepgram (${remoteCfg.model})` : `the STT service (${remoteCfg.model})`} reads this meeting; local whisper stands by`)
       transcribe = withLocalFallback(remote.read, localRead)
       stopRemote = remote.stop

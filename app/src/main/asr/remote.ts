@@ -51,19 +51,32 @@ const pcmBytes = (samples: Float32Array): Buffer => {
   return b
 }
 
-/** one track's Deepgram stream: chunks go out as PCM, finals come back on meeting time */
+/**
+ * One track's Deepgram stream. The pipeline was made for whisper, which reads chunks on their own: a partial is the
+ * whole open chunk again every 0.8 s, and the silence between chunks is never sent. A stream is one continuous clock,
+ * so only audio not sent before goes out, and each stretch sent is remembered (stream clock → meeting time) to put
+ * Deepgram's answers back on meeting time. A final asks Deepgram to Finalize, so its words come back at once.
+ */
 class DeepgramStream {
-  /** the first sample this stream was fed, which makes Deepgram's seconds into meeting time */
-  originMs: number | undefined
   finals: Array<{ startMs: number; endMs: number; text: string }> = []
   interim: { startMs: number; endMs: number; text: string } | undefined
   failed: unknown
   private ws: SocketLike
   /** audio cut before the socket opened: a CONNECTING socket throws on send, so it waits here */
-  private pending: Buffer[] = []
+  private pending: Array<Buffer | string> = []
   private open = false
   private keepAlive: ReturnType<typeof setInterval> | undefined
+  /** each stretch sent: where it sits on the stream's clock and on meeting time (ms) */
+  private sent: Array<{ streamMs: number; meetingMs: number; ms: number }> = []
+  private streamMs = 0
+  /** meeting time up to which this track's audio has gone out: never send the same audio twice */
+  private sentUntil = -Infinity
+  /** how many Finalize answers came back */
+  private flushes = 0
+  private heardOnce = false
+  private log: (kind: 'info' | 'warn', message: string) => void
   constructor(url: string, protocols: string[], socket: (url: string, protocols: string[]) => SocketLike, log: (kind: 'info' | 'warn', message: string) => void) {
+    this.log = log
     this.ws = socket(url, protocols)
     this.ws.onopen = () => {
       this.open = true
@@ -74,40 +87,77 @@ class DeepgramStream {
     }
     this.ws.onmessage = (e) => this.onMessage(e.data)
     this.ws.onerror = (e) => { this.failed ??= e; log('warn', `Deepgram's stream failed (${saidUrl(url)})`) }
-    this.ws.onclose = () => { this.failed ??= new Error('Deepgram closed the stream'); this.clear() }
+    this.ws.onclose = (e) => {
+      const c = e as { code?: number; reason?: string } | undefined
+      this.failed ??= new Error(`Deepgram closed the stream${c?.code ? ` (${c.code}${c.reason ? ` ${c.reason}` : ''})` : ''}`)
+      log('warn', `Deepgram's stream closed${c?.code ? ` (${c.code}${c.reason ? ` ${c.reason}` : ''})` : ''}`)
+      this.clear()
+    }
   }
   private clear() { if (this.keepAlive) clearInterval(this.keepAlive); this.keepAlive = undefined }
-  private send(b: Buffer) { if (this.open) this.ws.send(b); else this.pending.push(b) }
+  private send(b: Buffer | string) { if (this.open) this.ws.send(b); else this.pending.push(b) }
+  /** a moment on the stream's clock (s) on meeting time (ms) */
+  private toMeeting(sec: number): number {
+    const ms = sec * 1000
+    for (let i = this.sent.length - 1; i >= 0; i--) {
+      const s = this.sent[i]
+      if (ms >= s.streamMs) return Math.round(s.meetingMs + Math.min(ms - s.streamMs, s.ms))
+    }
+    return Math.round(this.sent[0]?.meetingMs ?? 0)
+  }
+  /** the part of a chunk not sent before goes out, remembered on both clocks */
+  private feed(chunk: Chunk) {
+    const endMs = chunk.startMs + chunk.samples.length / 16
+    if (endMs <= this.sentUntil) return
+    const from = Math.max(chunk.startMs, this.sentUntil)
+    const samples = chunk.samples.subarray(Math.round((from - chunk.startMs) * 16))
+    if (!samples.length) return
+    const ms = samples.length / 16
+    this.sent.push({ streamMs: this.streamMs, meetingMs: from, ms })
+    this.streamMs += ms
+    this.sentUntil = endMs
+    this.send(pcmBytes(samples))
+  }
   private onMessage(data: unknown) {
-    // a Results message: { type: 'Results', start, duration, is_final, channel: { alternatives: [{ transcript }] } }
-    let said: { type?: string; is_final?: boolean; start?: number; duration?: number; channel?: { alternatives?: Array<{ transcript?: string }> } }
+    // a Results message: { type: 'Results', start, duration, is_final, from_finalize?, channel: { alternatives: [{ transcript }] } }
+    let said: { type?: string; is_final?: boolean; from_finalize?: boolean; start?: number; duration?: number; channel?: { alternatives?: Array<{ transcript?: string }> } }
     try { said = JSON.parse(data instanceof Buffer ? data.toString() : String(data)) } catch { return }
     if (said.type !== undefined && said.type !== 'Results') return
+    if (said.from_finalize) this.flushes++
     const text = said.channel?.alternatives?.[0]?.transcript
     if (typeof said.start !== 'number' || typeof said.duration !== 'number' || !text?.trim()) return
-    // Deepgram's times are seconds from this stream's first sample: the track's origin makes them meeting time
-    const startMs = (this.originMs ?? 0) + Math.round(said.start * 1000), endMs = startMs + Math.round(said.duration * 1000)
+    if (!this.heardOnce) { this.heardOnce = true; this.log('info', "Deepgram's first words came back") }
+    const startMs = this.toMeeting(said.start), endMs = this.toMeeting(said.start + said.duration)
     if (said.is_final) { this.finals.push({ startMs, endMs, text }); this.interim = undefined }
     else this.interim = { startMs, endMs, text }
   }
-  /** a chunk goes out, and its lines come back: the finals that cover it, or the interim as a partial */
+  /**
+   * A chunk's new audio goes out. A partial gives what is heard so far (finals not yet claimed and the interim);
+   * a final asks Deepgram to Finalize and claims every final up to the chunk's end, so no words are lost.
+   */
   async push(chunk: Chunk, o: { partial?: boolean } | undefined, wait: (ms: number) => Promise<void>): Promise<Line[]> {
     if (this.failed) throw this.failed
-    this.send(pcmBytes(chunk.samples))
+    this.feed(chunk)
     const endMs = chunk.startMs + Math.round(chunk.samples.length / 16)
-    const overlaps = (l: { startMs: number; endMs: number }) => l.startMs < endMs && l.endMs > chunk.startMs
-    // the answer needs a moment to come back: poll for it, but never longer than about the audio's own worth
-    for (const t0 = Date.now(); ;) {
+    const line = (l: { startMs: number; endMs: number; text: string }): Line => ({ track: chunk.track, startMs: l.startMs, endMs: l.endMs, text: l.text })
+    if (o?.partial) {
+      for (const t0 = Date.now(); Date.now() - t0 < 600;) { await wait(40); if (this.failed) throw this.failed; if (this.interim) break }
+      const heard = this.finals.filter(l => l.endMs > chunk.startMs && l.startMs < endMs).map(line)
+      if (this.interim && this.interim.endMs > chunk.startMs) heard.push(line(this.interim))
+      return heard
+    }
+    const target = this.flushes + 1
+    this.send(JSON.stringify({ type: 'Finalize' }))
+    // Finalize answers within a few hundred ms; no buffered audio may mean no answer at all, so never wait long
+    for (const t0 = Date.now(); Date.now() - t0 < 2500;) {
       await wait(40)
       if (this.failed) throw this.failed
-      const heard = o?.partial ? this.interim !== undefined || this.finals.some(overlaps) : this.finals.some(overlaps)
-      if (heard || Date.now() - t0 > 2000) break
+      if (this.flushes >= target) break
     }
-    const lines = this.finals.filter(overlaps).map(l => ({ track: chunk.track, startMs: l.startMs, endMs: l.endMs, text: l.text }))
-    this.finals = this.finals.filter(l => !overlaps(l))
-    if (o?.partial && this.interim && overlaps(this.interim))
-      return [{ track: chunk.track, startMs: Math.max(this.interim.startMs, chunk.startMs), endMs: Math.min(this.interim.endMs, endMs), text: this.interim.text }]
-    return lines
+    const mine = this.finals.filter(l => l.startMs < endMs)
+    this.finals = this.finals.filter(l => l.startMs >= endMs)
+    if (this.interim && this.interim.startMs < endMs) this.interim = undefined
+    return mine.map(line)
   }
   stop() {
     this.clear()
@@ -135,7 +185,6 @@ export function createDeepgramTranscribe(config: { apiKey: string; model?: strin
       stream = new DeepgramStream(url(config.language?.()), ['token', config.apiKey], deps.socket ?? ((u, p) => new WebSocket(u, p) as unknown as SocketLike), log)
       streams.set(chunk.track, stream)
     }
-    stream.originMs ??= chunk.startMs
     return stream.push(chunk, o, wait)
   }
   return { read, stop: () => { for (const s of streams.values()) s.stop(); streams.clear() } }
@@ -150,7 +199,9 @@ export function createOpenaiSttTranscribe(config: { baseUrl: string; apiKey: str
   const fetchImpl = deps.fetch ?? fetch
   const base = config.baseUrl.trim().replace(/\/+$/, '').replace(/\/audio\/transcriptions$/, '')
   const endpoint = /\/v\d+$/.test(base) ? `${base}/audio/transcriptions` : `${base}/v1/audio/transcriptions`
-  const read: Transcribe = async (chunk) => {
+  const read: Transcribe = async (chunk, o) => {
+    // a partial is the whole open chunk again every 0.8 s: posting each would be slow and billed, so only finals go
+    if (o?.partial) return []
     const form = new FormData()
     form.append('file', new Blob([wavBytes(new Float32Array(chunk.samples)) as unknown as BlobPart], { type: 'audio/wav' }), 'audio.wav')
     form.append('model', config.model)

@@ -31,7 +31,12 @@ function fakeSocket(replies: Array<{ start: number; end: number; transcript: str
       send: (data) => {
         // a real socket throws while CONNECTING
         if (!opened) throw new Error('InvalidStateError: still connecting')
-        if (typeof data === 'string') { control.push(data); return }
+        if (typeof data === 'string') {
+          control.push(data)
+          // Deepgram answers a Finalize with a Results message marked from_finalize
+          if (JSON.parse(data).type === 'Finalize') setImmediate(() => socket.onmessage?.({ data: JSON.stringify({ type: 'Results', from_finalize: true, is_final: true, start: 0, duration: 0, channel: { alternatives: [{ transcript: '' }] } }) }))
+          return
+        }
         sent.push(Buffer.from(data as Buffer))
         const r = replies.shift()
         if (r) setImmediate(() => socket.onmessage?.({ data: JSON.stringify({ type: 'Results', start: r.start, duration: r.end - r.start, is_final: !!r.is_final, channel: { alternatives: [{ transcript: r.transcript }] } }) }))
@@ -115,6 +120,35 @@ describe('Deepgram streaming, connection details', () => {
     const p = read(chunk(0), { partial: true })
     await new Promise(r => setTimeout(r, 5))
     expect(await p).toEqual([])
+  })
+})
+
+describe('Deepgram streaming on the whisper pipeline', () => {
+  it('sends only new audio when a partial re-reads the open chunk, and the final claims the words', async () => {
+    // the pipeline gives the whole open chunk again (0.2 s, then 0.4 s), then the closed chunk as the final
+    const sock = fakeSocket([
+      { start: 0, end: 0.2, transcript: say('Bom'), is_final: false },
+      { start: 0, end: 0.4, transcript: say('Bom dia'), is_final: true },
+    ])
+    const { read } = createDeepgramTranscribe({ apiKey: 'k', language: () => 'pt' }, { socket: sock.make, wait }, () => {})
+    const part = await read(chunk(10_000, 0.2), { partial: true })
+    expect(part.map(l => l.text)).toEqual([say('Bom')])
+    await read(chunk(10_000, 0.4), { partial: true })
+    const final = await read(chunk(10_000, 0.4))
+    // 0.2 s then only the 0.2 s that was new: never the same audio twice
+    expect(sock.sent.map(b => b.length)).toEqual([3200 * 2, 3200 * 2])
+    expect(sock.control).toContain(JSON.stringify({ type: 'Finalize' }))
+    expect(final).toEqual([{ track: 'me', startMs: 10_000, endMs: 10_400, text: say('Bom dia') }])
+  })
+  it('puts words after a silence that was never sent back on meeting time', async () => {
+    const sock = fakeSocket([
+      { start: 0, end: 0.1, transcript: say('one'), is_final: true },
+      // on the stream's clock the second chunk starts at 0.1 s; in the meeting it starts at 5 s
+      { start: 0.1, end: 0.2, transcript: say('two'), is_final: true },
+    ])
+    const { read } = createDeepgramTranscribe({ apiKey: 'k', language: () => 'en' }, { socket: sock.make, wait }, () => {})
+    expect(await read(chunk(1000))).toEqual([{ track: 'me', startMs: 1000, endMs: 1100, text: say('one') }])
+    expect(await read(chunk(5000))).toEqual([{ track: 'me', startMs: 5000, endMs: 5100, text: say('two') }])
   })
 })
 
