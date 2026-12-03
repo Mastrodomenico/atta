@@ -43,6 +43,7 @@ import { askFakeNotifications, chatMeetings, fakeAccess, fakeDownloadDeps, fakeH
 import { createPermissions } from './permissions'
 import { hookPreferences, onboardingShowing } from './preferences'
 import { createRoutingEngine, hookSummaryProvider, summaryRemoteChosen, summaryRemoteConfig } from './summaryProvider'
+import { transcriptionRemoteConfig } from './asr/remote'
 import { loginItemOn, openedAtLogin, setLoginItem, syncLoginItem } from './loginItem'
 import { createMedia } from './media'
 import { createTray, linuxTrayHost } from './tray'
@@ -778,6 +779,8 @@ app.whenReady().then(() => {
     meetingDir: (id) => join(userDataDir(), 'meetings', id),
     // English only (the default) or Multi-language, read on each chunk so the footer's picker counts at once
     spoken: () => spokenSetting(loadSettings(settingsFile)),
+    // Settings → Transcription: Deepgram's stream or an OpenAI-compatible STT service reads in place of whisper
+    remote: () => transcriptionRemoteConfig(loadSettings(settingsFile)),
     // Apple's on-device speech for the live words (macOS 26, Apple Silicon); fake mode has a stand-in when a test asks
     speech: {
       host: { platform: process.platform, arch: process.arch, osRelease: isFake() ? (process.env.YOGURT_FAKE_SPEECH === '1' ? '25.4.0' : '24.0.0') : os.release() }, binary: audioHelperPath(),

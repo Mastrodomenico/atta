@@ -17,6 +17,19 @@ export type Spoken = 'multi' | (typeof WHISPER_CODES)[number]
 /** how many languages whisper can hear */
 export const WHISPER_LANGUAGES = WHISPER_CODES.length
 
+/**
+ * Deepgram nova's own set (the codes it documents for nova-3), a subset of whisper's: the spoken picker offers these
+ * when a Deepgram model transcribes. Everything else (the OpenAI-compatible STT service the person brings) is read by
+ * whichever model they named, so the picker falls back to whisper's whole set and they pick the language themselves.
+ */
+export const DEEPGRAM_CODES = [
+  'en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'sv', 'da', 'no', 'ru', 'uk', 'pl', 'cs', 'sk', 'tr',
+  'el', 'fi', 'hu', 'ro', 'ja', 'ko', 'zh', 'hi', 'id', 'ms', 'th', 'vi', 'ar', 'he', 'ca', 'bn',
+] as const
+/** the languages a transcription provider's model can be told about: which set the spoken picker offers */
+export const spokenCodes = (provider: 'local' | 'deepgram' | 'openai'): readonly string[] =>
+  provider === 'deepgram' ? DEEPGRAM_CODES : WHISPER_CODES
+
 export const isSpoken = (v: unknown): v is Spoken => v === 'multi' || (WHISPER_CODES as readonly unknown[]).includes(v)
 export const spokenOf = (v: unknown): Spoken => (isSpoken(v) ? v : 'en')
 /** what whisper is told for each chunk: the language picked, or nothing (it detects, then keeps each track's language) */

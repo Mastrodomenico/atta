@@ -1,10 +1,7 @@
 import { ModelsSettings } from '../components/ModelsSettings'
 import type { SettingsSection } from '../../../shared/routes'
-import { TRASH_DAYS } from '../../../shared/trash'
 import { sectionFor, sections } from '../settingsSections'
 import { BETA_FEATURES } from '../../../shared/beta'
-import { ImportSettings } from '../components/GranolaImport'
-import { AboutYogurt } from '../components/AboutYogurt'
 import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -18,6 +15,7 @@ import { applyLanguage } from '../i18n'
 import { flushOpenNotes } from '../noteAutosave'
 import { Jargon } from '../components/Jargon'
 import { SpokenSetting } from '../components/SpokenSetting'
+import { spokenCodes } from '../../../shared/spoken'
 import { rememberedScroll, useScrollMemory } from '../useScrollMemory'
 import { MicMenu } from '../components/MicMenu'
 import { SettingsToggle } from '../components/SettingsToggle'
@@ -254,7 +252,6 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             <span className="settings-row-arrow"><ChevronRight size={15} aria-hidden="true" className="rtl:-scale-x-100" /></span>
           </button>
           <Updates />
-          <AboutYogurt />
         </>)}
         {page('recording', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
@@ -316,11 +313,9 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             </div>
           </LoadingContent></div>
           {permissions(['mic', 'systemAudio', 'accessibility'])}
-          <h2 className="settings-section-heading">{t('Language')}</h2>
-          <div data-testid="settings-language" className="settings-group">
-            <SummaryLanguage />
-            <SpokenSetting />
-            <Jargon />
+          <h2 className="settings-section-heading">{t('Transcription')}</h2>
+          <div data-testid="settings-transcription" className="settings-group">
+            <TranscriptionProvider />
           </div>
           <h2 className="settings-section-heading">{t('Summary')}</h2>
           <div className="settings-group">
@@ -344,6 +339,13 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           <h2 className="settings-section-heading">{t('AI provider')}</h2>
           <div className="settings-group">
             <AiProvider />
+          </div>
+          <h2 className="settings-section-heading">{t('Language')}</h2>
+          <div data-testid="settings-language" className="settings-group">
+            <SummaryLanguage />
+            <SpokenSetting codes={spokenCodes(prefs?.transcriptionProvider ?? 'local')} />
+            <p className="settings-description settings-row">{t('The languages you can pick depend on the transcription model chosen above.')}</p>
+            <Jargon />
           </div>
         </>)}
         {page('notifications', () => <>
@@ -385,11 +387,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
               setPrefs(p => p && { ...p, keepRecordings: on })
             }} />
           </LoadingContent></div>
-          <ModelsSettings />
-          <ImportSettings reveal={focus === 'import' && storageReady && !!perms} />
-          <Backup onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />
-          <p className="settings-privacy">{t("Meetings you remove stay in the Trash for {count} days, then they're deleted for good.", { count: TRASH_DAYS })}</p>
-          <p className="settings-privacy"><Lock size={12} aria-hidden="true" />{t('Atta stores your meetings, notes and audio on this computer.')}</p>
+          <Backup />
         </>)}
         {page('beta', () => <>
           <p data-testid="settings-beta-intro" className="settings-description settings-beta-intro">{t('Try things we’re still working on. They may change or have rough edges.')}</p>
@@ -518,6 +516,7 @@ function AiProvider() {
   const [key, setKey] = useState('')
   const [failed, setFailed] = useState(false)
   const [test, setTest] = useState<{ ok: boolean; error?: string } | 'busy' | undefined>()
+  const list = useModelList()
   useEffect(() => {
     void window.yogurt.settings.get().then((s) => { setPrefs(s); setBaseUrl(s.summaryBaseUrl); setModel(s.summaryModel) })
   }, [])
@@ -563,6 +562,14 @@ function AiProvider() {
           <div className="settings-row-copy">
             <label htmlFor="settings-ai-model" className="settings-label">{t('Model')}</label>
             <p className="settings-description">{t('The model name the service asks for, like gpt-4o-mini.')}</p>
+            {list.models && list.models.length > 0 && <span className="settings-select-wrap mt-1 block">
+              <select data-testid="settings-ai-models" className="settings-select" aria-label={t('Model')} value={list.models.includes(model) ? model : ''} onChange={(e) => { setModel(e.target.value); void save({ model: e.target.value }) }}>
+                <option value="">{t('Choose a model')}</option>
+                {list.models.map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+              <ChevronDown size={14} aria-hidden="true" />
+            </span>}
+            {list.failed && <p role="alert" className="settings-description">{t("The service doesn't list its models. Type the model name yourself.")}</p>}
           </div>
           <input id="settings-ai-model" data-testid="settings-ai-model" dir="ltr" spellCheck={false} className={field} value={model}
             onChange={(e) => setModel(e.target.value)} onBlur={() => void save({ model })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
@@ -583,6 +590,7 @@ function AiProvider() {
             {test && test !== 'busy' && test.ok && <p data-testid="ai-provider-test-ok" className="settings-description"><Check size={14} aria-hidden="true" className="text-muted" />{t('The service answered.')}</p>}
           </div>
           <div className="settings-row-actions">
+            <ModelListActions busy={list.busy} onFetch={() => void list.fetchModels(baseUrl, key || undefined)} testId="ai-models" />
             <button data-testid="ai-provider-test" disabled={test === 'busy'} onClick={() => void run()} className="workspace-button settings-action">{t('Test connection')}</button>
           </div>
         </div>
@@ -591,16 +599,143 @@ function AiProvider() {
   )
 }
 
-/** every meeting to one file, and back: for a new Mac or after reinstalling */
-function Backup({ onImported }: { onImported(): void }) {
-  const [recording, setRecording] = useState(false)
-  const [busy, setBusy] = useState<'export' | 'import' | null>(null)
-  const [said, setSaid] = useState<Said | null>(null)
+/** Settings → AI provider / Transcription: a remote service's own model list (GET /v1/models), fetched on request */
+function useModelList() {
+  const [models, setModels] = useState<string[]>()
+  const [failed, setFailed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const fetchModels = async (baseUrl: string, apiKey?: string) => {
+    setBusy(true); setFailed(false)
+    try {
+      const r = await window.yogurt.settings.listModels({ baseUrl, ...(apiKey ? { apiKey } : {}) })
+      if (r.ok && r.models?.length) setModels(r.models)
+      else setFailed(true)
+    } catch { setFailed(true) } finally { setBusy(false) }
+  }
+  return { models, failed, busy, fetchModels }
+}
+
+/** the model as a picker of the service's own list, or the free-text field when it has none (its rows live where they are used) */
+function ModelListActions({ busy, onFetch, testId }: { busy: boolean; onFetch(): void; testId: string }) {
+  return <div className="settings-row-actions">
+    <button data-testid={`${testId}-fetch`} disabled={busy} onClick={() => onFetch()} className="workspace-button settings-action">{busy ? t('Fetching models…') : t('Fetch models')}</button>
+  </div>
+}
+
+/** Settings → Transcription: where transcriptions come from — the whisper model on this computer, or a service the person brings */
+function TranscriptionProvider() {
+  const [prefs, setPrefs] = useState<Awaited<ReturnType<typeof window.yogurt.settings.get>>>()
+  const [baseUrl, setBaseUrl] = useState('')
+  const [model, setModel] = useState('')
+  const [key, setKey] = useState('')
+  const [failed, setFailed] = useState(false)
+  const [test, setTest] = useState<{ ok: boolean; error?: string } | 'busy' | undefined>()
+  const list = useModelList()
   useEffect(() => {
-    const check = () => void window.yogurt.backup.status().then((s) => setRecording(s.recording))
-    check()
-    return window.yogurt.meetings.onChange(check)
+    void window.yogurt.settings.get().then((s) => { setPrefs(s); setBaseUrl(s.transcriptionBaseUrl); setModel(s.transcriptionModel) })
   }, [])
+  const save = async (v: { provider?: 'local' | 'deepgram' | 'openai'; baseUrl?: string; model?: string; apiKey?: string }) => {
+    setFailed(false); setTest(undefined)
+    try { await window.yogurt.settings.setTranscriptionProvider(v) } catch { setFailed(true) }
+    void window.yogurt.settings.get().then(setPrefs)
+  }
+  // saved when they leave the field or press Return, like the name
+  const saveKey = () => { if (key) { void save({ apiKey: key }); setKey('') } }
+  const provider = prefs?.transcriptionProvider ?? 'local'
+  const run = async () => {
+    setTest('busy')
+    setTest(await window.yogurt.settings.testTranscriptionProvider({ ...(provider !== 'local' ? { provider } : {}), ...(baseUrl ? { baseUrl } : {}), ...(key ? { apiKey: key } : {}) }).catch((e) => ({ ok: false, error: String(e) })))
+  }
+  const remote = provider !== 'local'
+  const field = 'settings-name-field'
+  const DEEPGRAM_MODELS = ['nova-3', 'nova-2']
+  return (
+    <LoadingContent pending={!prefs} testId="transcription-loading"><div data-testid="transcription-provider">
+      <div className="settings-row">
+        <div className="settings-row-copy">
+          <label htmlFor="settings-transcription-provider" className="settings-label">{t('Transcribe with')}</label>
+          <p id="transcription-provider-description" className="settings-description">{t("The whisper model on this computer, or a transcription service you bring yourself. Your meetings' audio goes to the service you choose.")}</p>
+        </div>
+        <span className="settings-select-wrap">
+          <select id="settings-transcription-provider" data-testid="settings-transcription-provider" aria-describedby="transcription-provider-description" className="settings-select"
+            value={provider} disabled={!prefs} onChange={(e) => void save({ provider: e.target.value as 'local' | 'deepgram' | 'openai' })}>
+            <option value="local">{t('The model on this computer')}</option>
+            <option value="deepgram">{t('Deepgram')}</option>
+            <option value="openai">{t('OpenAI-compatible speech service')}</option>
+          </select>
+          <ChevronDown size={14} aria-hidden="true" />
+        </span>
+      </div>
+      {provider === 'local' && <ModelsSettings />}
+      {provider === 'openai' && <>
+        <div className="settings-row">
+          <div className="settings-row-copy">
+            <label htmlFor="settings-transcription-base-url" className="settings-label">{t('Service address')}</label>
+            <p className="settings-description">{t('Its OpenAI-compatible base URL, like https://api.groq.com/openai/v1.')}</p>
+          </div>
+          <input id="settings-transcription-base-url" data-testid="settings-transcription-base-url" dir="ltr" spellCheck={false} autoComplete="url" className={field} value={baseUrl}
+            onChange={(e) => setBaseUrl(e.target.value)} onBlur={() => void save({ baseUrl })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+        </div>
+        <div className="settings-row">
+          <div className="settings-row-copy">
+            <label htmlFor="settings-transcription-model" className="settings-label">{t('Model')}</label>
+            <p className="settings-description">{t('The model name the service asks for, like whisper-large-v3.')}</p>
+            {list.models && list.models.length > 0 && <span className="settings-select-wrap mt-1 block">
+              <select data-testid="settings-transcription-models" className="settings-select" value={list.models.includes(model) ? model : ''} onChange={(e) => { setModel(e.target.value); void save({ model: e.target.value }) }}>
+                <option value="">{t('Choose a model')}</option>
+                {list.models.map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+              <ChevronDown size={14} aria-hidden="true" />
+            </span>}
+            {list.failed && <p role="alert" className="settings-description">{t("The service doesn't list its models. Type the model name yourself.")}</p>}
+          </div>
+          <input id="settings-transcription-model" data-testid="settings-transcription-model" dir="ltr" spellCheck={false} className={field} value={model}
+            onChange={(e) => setModel(e.target.value)} onBlur={() => void save({ model })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+        </div>
+      </>}
+      {provider === 'deepgram' && <div className="settings-row">
+        <div className="settings-row-copy">
+          <label htmlFor="settings-transcription-model" className="settings-label">{t('Model')}</label>
+          <p className="settings-description">{t('nova-3 hears the languages Atta offers and formats what it writes.')}</p>
+        </div>
+        <span className="settings-select-wrap">
+          <select id="settings-transcription-model" data-testid="settings-transcription-model" className="settings-select" value={model || 'nova-3'} disabled={!prefs}
+            onChange={(e) => { setModel(e.target.value); void save({ model: e.target.value }) }}>
+            {DEEPGRAM_MODELS.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+          <ChevronDown size={14} aria-hidden="true" />
+        </span>
+      </div>}
+      {remote && <>
+        <div className="settings-row">
+          <div className="settings-row-copy">
+            <label htmlFor="settings-transcription-key" className="settings-label">{t('API key')}</label>
+            <p className="settings-description">{prefs?.transcriptionKeySet ? t('A key is saved. Type another to replace it.') : t("Kept in this computer's secure storage.")}</p>
+          </div>
+          <input id="settings-transcription-key" data-testid="settings-transcription-key" dir="ltr" type="password" autoComplete="off" spellCheck={false} className={field} value={key}
+            placeholder={prefs?.transcriptionKeySet ? '••••••••' : ''} onChange={(e) => setKey(e.target.value)} onBlur={saveKey} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+        </div>
+        <div className="settings-row settings-row-inline">
+          <div className="settings-row-copy" aria-live="polite">
+            {failed && <p role="alert" className="settings-description text-danger">{t("Couldn't save your changes")}</p>}
+            {test === 'busy' && <p data-testid="transcription-testing" className="settings-description">{t('Checking the service…')}</p>}
+            {test && test !== 'busy' && !test.ok && <p data-testid="transcription-test-error" role="alert" className="settings-description text-danger">{test.error}</p>}
+            {test && test !== 'busy' && test.ok && <p data-testid="transcription-test-ok" className="settings-description"><Check size={14} aria-hidden="true" className="text-muted" />{t('The service answered.')}</p>}
+          </div>
+          <div className="settings-row-actions">
+            {provider === 'openai' && <ModelListActions busy={list.busy} onFetch={() => void list.fetchModels(baseUrl, key || undefined)} testId="transcription-models" />}
+            <button data-testid="transcription-test" disabled={test === 'busy'} onClick={() => void run()} className="workspace-button settings-action">{t('Test connection')}</button>
+          </div>
+        </div>
+      </>}
+    </div></LoadingContent>
+  )
+}
+
+/** every meeting to one file: for a new Mac or after reinstalling (Settings → Storage & backup) */
+function Backup() {
+  const [busy, setBusy] = useState<'export' | null>(null)
+  const [said, setSaid] = useState<Said | null>(null)
   const exportAll = async () => {
     setBusy('export'); setSaid(null)
     // A failed navigation handoff may still be retained by the renderer rather than main.
@@ -610,51 +745,28 @@ function Backup({ onImported }: { onImported(): void }) {
     const r = await window.yogurt.backup.export().catch(() => ({ ok: false, error: 'failed' } as const)).finally(() => setBusy(null))
     if (r.ok) setSaid({ kind: 'exported', count: r.meetings })
     else if (r.error === 'failed') setSaid({ kind: 'error', text: t("Couldn't save the backup. Try again, or pick another place.") })
-    else if (r.error === 'unsaved') setSaid({ kind: 'error', text: t("Save your latest note changes before exporting a backup."), meetingId: r.meetingId })
+    else if (r.error === 'unsaved') setSaid({ kind: 'error', text: t('Save your latest note changes before exporting a backup.'), meetingId: r.meetingId })
   }
-  const importAll = async () => {
-    setBusy('import'); setSaid(null)
-    const r = await window.yogurt.backup.import().catch(() => ({ ok: false, error: 'failed' } as const)).finally(() => setBusy(null))
-    if (r.ok) { onImported(); setSaid({ kind: 'imported', added: r.added, skipped: r.skipped }); return }
-    const text = {
-      cancelled: '', recording: t('You can import once the recording stops.'),
-      newer: t('This backup is from a newer Atta. Update Atta, then try again.'),
-      invalid: t("That file isn't a Atta backup."),
-      failed: t("Couldn't import that backup. Try again."),
-    }[r.error]
-    if (text) setSaid({ kind: 'error', text })
-  }
-  const pill = 'workspace-button'
   return (
     <>
       <h2 className="settings-section-heading">{t('Backup')}</h2>
       <div data-testid="backup" className="settings-group settings-backup">
         <p className="settings-description">{t('You can back up meetings, notes, transcripts and saved audio in one file.')}</p>
         <div className="settings-backup-actions">
-          <button data-testid="backup-export" disabled={!!busy} onClick={() => void exportAll()} className={pill}>
+          <button data-testid="backup-export" disabled={!!busy} onClick={() => void exportAll()} className="workspace-button">
             <Download size={14} aria-hidden="true" className="text-muted" />{busy === 'export' ? t('Exporting…') : t('Export backup')}
           </button>
-          <button data-testid="backup-import" disabled={!!busy || recording} onClick={() => void importAll()} className={pill}>
-            <Upload size={14} aria-hidden="true" className="text-muted" />{busy === 'import' ? t('Importing…') : t('Import notes')}
-          </button>
-          {recording && <span data-testid="backup-wait" className="settings-description">{t('You can import once the recording stops.')}</span>}
         </div>
         <div aria-live="polite">
           {said && (
             <p data-testid="backup-said" data-kind={said.kind} className={`settings-backup-status ${said.kind === 'error' ? 'text-danger' : 'text-ink'}`}>
-              {said.kind === 'exported' && <>
-                <span className="flex items-center gap-1.5"><Check size={14} aria-hidden="true" className="text-muted" />{t('Exported {count} meetings', { count: said.count })}</span>
-                <button data-testid="backup-show" onClick={() => window.yogurt.backup.show()} className="ghost-btn">{osWords({ mac: t('Show in Finder'), windows: t('Show in File Explorer'), linux: t('Show in Files') })}</button>
-              </>}
-              {said.kind === 'imported' && <span className="flex items-center gap-1.5"><Check size={14} aria-hidden="true" className="text-muted" />
-                {said.added ? t('Added {count} meetings.', { count: said.added }) : t('Nothing new in this backup.')}
-                {said.skipped > 0 && ' ' + t('{count} were already here.', { count: said.skipped })}</span>}
+              {said.kind === 'exported' && <><span className="flex items-center gap-1.5"><Check size={14} aria-hidden="true" className="text-muted" />{t('Exported {count} meetings', { count: said.count })}</span>
+                <button data-testid="backup-show" onClick={() => window.yogurt.backup.show()} className="ghost-btn">{osWords({ mac: t('Show in Finder'), windows: t('Show in File Explorer'), linux: t('Show in Files') })}</button></>}
               {said.kind === 'error' && <>{said.text}{said.meetingId && <button data-testid="backup-open-note" className="ghost-btn" onClick={() => window.yogurt.nav.go(`/note/${said.meetingId}`)}>{t('Open note')}</button>}</>}
             </p>
           )}
         </div>
       </div>
-      <AutoExport />
     </>
   )
 }

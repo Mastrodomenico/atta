@@ -1525,22 +1525,19 @@ it.each([false, true])('Back from a Settings detail restores the note and its si
   expect(workspace().route).toBe('/settings/recordings')
 })
 
-it('indexes the Markdown folder setting in Storage & backup in every language', async () => {
+it('keeps Storage & backup to the recordings toggle and the export, in every language', async () => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
-  const { LOCALES, setLanguage, t } = await import('../src/shared/i18n')
+  const { LOCALES, setLanguage } = await import('../src/shared/i18n')
   vi.stubGlobal('window', { yogurt: { capabilities: {} } })
   try {
     for (const { id } of LOCALES) {
       setLanguage(id)
       const page = find(renderer(() => Settings({ focus: 'general', indexing: true }))(), 'settings-page-storage')
       expect(page.props.hidden).toBe(true)
-      const backup = find(page, 'Backup')
-      const autoExport = find(renderer(() => (backup.type as Function)(backup.props))(), 'AutoExport')
-      const tree = renderer(() => (autoExport.type as Function)(autoExport.props))()
-      const label = find(tree, 'settings-label').props
-      expect(label.children).toBe(t('Save a copy of each meeting to a folder'))
-      expect(label['data-settings-keywords']).toBe(t('Each meeting is saved as a Markdown file and kept up to date. Works with Obsidian, Dropbox and Google Drive.'))
-      expect(label['data-settings-keywords'].toLowerCase()).toContain('markdown')
+      // the export backup stays; the Markdown folder, imports and models moved out
+      find(page, 'Backup')
+      expect(() => find(page, 'AutoExport')).toThrow()
+      expect(() => find(page, 'settings-models')).toThrow()
     }
   } finally { setLanguage('en') }
 })

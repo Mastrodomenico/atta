@@ -15,6 +15,7 @@ import { basename, dirname, join } from 'node:path'
 import { createWhisperServer, parakeetServerPath, recoverer, vadModelPath, whisperServerPath, type WhisperServer } from './server'
 import { clipStart, hearsClip } from './speedCheck'
 import { createTranscriber, type Line, type Target, type Transcribe } from './transcribe'
+import { createRemoteTranscribe, withLocalFallback, type RemoteAsrConfig } from './remote'
 import { engineFor, parakeetCovers } from './parakeet'
 import { meetingWords, respell, whisperPrompt } from '../vocab'
 import type { TranscriptPartial } from '../../shared/types'
@@ -39,7 +40,9 @@ type Session = { complete?: () => boolean; pipeline: Pipeline | null; priorLines
   speech?: string | null
   micQuickAfterFinal?: boolean
   /** Live input only: saved-file transcription must never influence call detection. */
-  live?: { quietSince: number; mic: MicInput; micFrom?: number; frames: Partial<Record<Track, number>> } }
+  live?: { quietSince: number; mic: MicInput; micFrom?: number; frames: Partial<Record<Track, number>> }
+  /** Settings → Transcription's remote provider, if it reads this meeting: its sockets close when the meeting does */
+  stopRemote?: () => void }
 
 /**
  * The saved transcript comes from whisper; Apple's words are the live view. Languages listed here are the ones where Apple's
@@ -254,6 +257,12 @@ export function hookTranscription(p: {
   afterMeeting?: () => boolean
   /** the meeting's folder, where the mic without echo is kept for listening back (#166); none: not kept */
   meetingDir?: (meetingId: string) => string
+  /**
+   * Settings → Transcription picked a remote provider (asr/remote.ts: Deepgram's stream or an OpenAI-compatible STT
+   * service): a working setup reads live meetings, local whisper standing by for a stream that fails. Nothing: local
+   * whisper as before.
+   */
+  remote?: () => RemoteAsrConfig | undefined
 }): () => void {
   idleMs = p.serverIdleMs ?? SERVER_IDLE_MS
   // the echo canceller is ready long before the first meeting: the mic's copy of their voice goes before whisper reads it
@@ -279,6 +288,7 @@ export function hookTranscription(p: {
     const warned = new Set<TranscribeWarn>()
     const warnOnce = (k: TranscribeWarn) => { if (!warned.has(k)) { warned.add(k); p.warn(k) } }
     let transcribe: Transcribe | undefined
+    let stopRemote: (() => void) | undefined
     const langs = new Map<string, number>()
     heard.set(id, langs)
     const hear = (lang: string, chars: number, locked = false) => {
@@ -395,6 +405,16 @@ export function hookTranscription(p: {
         setTimeout(() => warnOnce('no-speech-model'), NO_MODEL_NOTE_DELAY_MS)
       }
     }
+    // Settings → Transcription's remote provider (Deepgram's stream or an OpenAI-compatible STT service) reads live
+    // meetings; a stream that errors mid-call hands the rest of the meeting to the local whisper (what was saved stays)
+    const remoteCfg = later || isFake() ? undefined : p.remote?.()
+    if (remoteCfg) {
+      const localRead = transcribe
+      const remote = createRemoteTranscribe({ ...remoteCfg, language: () => options?.language ?? whisperLanguage(spokenNow()) })
+      console.info('ASR', `${remoteCfg.provider === 'deepgram' ? `Deepgram (${remoteCfg.model})` : `the STT service (${remoteCfg.model})`} reads this meeting; local whisper stands by`)
+      transcribe = withLocalFallback(remote.read, localRead)
+      stopRemote = remote.stop
+    }
     if (transcribe && !later) {
       const read = transcribe
       transcribe = async (chunk, opts) => {
@@ -424,7 +444,7 @@ export function hookTranscription(p: {
     const whole = !later || !Object.values(options?.fromMs ?? {}).some((ms) => (ms ?? 0) > 0)
     const cleanMic = transcribe && whole && p.meetingDir ? createCleanMic(p.meetingDir(id)) : undefined
     const s: Session = {
-      cleanMic, aborted: () => !!options?.signal?.aborted,
+      cleanMic, aborted: () => !!options?.signal?.aborted, stopRemote,
       complete: () => !!transcribe && !pendingBefore && !saveFailed && !warned.has('transcribe-failed') && !s.failed && !options?.signal?.aborted && !s.pipeline?.paused() && !Object.keys(s.pipeline?.gaps() ?? {}).length,
       replacement: !!options?.save, liveEngine: !later && !!transcribe, store: p.store, refresh: p.refresh, speech: later ? null : speechLocaleFor(id), priorLines: new Set(p.store.segments?.(id).map((s) => s.id) ?? []),
       pipeline: transcribe ? createPipeline({ meetingId: id, transcribe, save: (segs) => {
@@ -588,6 +608,7 @@ function clearAfterGaps(id: string, s: Session) {
 
 /** After the recorder is done (no more audio coming), the pipeline finishes what it has, then echoes are swept */
 function finishSession(id: string, s: Session, audioDone: () => Promise<void> = () => Promise.resolve(), store?: SessionStore): Promise<void> {
+  s.stopRemote?.()
   s.store ??= store
   let queued = false
   s.done ??= audioDone().then(() => s.pipeline?.finish()).then(() => {

@@ -9,13 +9,7 @@
   "Then I can get the final copy ready for Tuesday.": "Then I can get the final copy ready for Tuesday.",
   "Hide Agenda": "Hide Agenda",
   "Show Agenda": "Show Agenda",
-  "About Atta": "About Atta",
-  "Like Atta? Sharing it or starring it on GitHub helps us keep building it.": "Like Atta? Sharing it or starring it on GitHub helps us keep building it.",
-  "Copy link": "Copy link",
   "Share": "Share",
-  "Share…": "Share…",
-  "View on GitHub": "View on GitHub",
-  "Atta couldn't open the share menu.": "Atta couldn't open the share menu.",
   "Couldn't load your conversations.": "Couldn't load your conversations.",
   "Couldn't load this conversation.": "Couldn't load this conversation.",
   "Stop": "Stop",
@@ -69,10 +63,6 @@
     "one": "Exported 1 meeting",
     "other": "Exported {count} meetings"
   },
-  "Added {count} meetings.": {
-    "one": "Added 1 meeting.",
-    "other": "Added {count} meetings."
-  },
   "{count} were already here.": {
     "one": "1 was already here.",
     "other": "{count} were already here."
@@ -80,10 +70,6 @@
   "{count} meetings": {
     "one": "1 meeting",
     "other": "{count} meetings"
-  },
-  "Meetings you remove stay in the Trash for {count} days, then they're deleted for good.": {
-    "one": "Meetings you remove stay in the Trash for {count} day, then they're deleted for good.",
-    "other": "Meetings you remove stay in the Trash for {count} days, then they're deleted for good."
   },
   "Meetings in the Trash are deleted for good after {count} days, with their recordings.": {
     "one": "Meetings in the Trash are deleted for good after 1 day, with their recordings.",
@@ -214,7 +200,6 @@
   "Atta is setting up transcription on your computer.": "Atta is setting up transcription on your computer.",
   "Atta reads these calendars and never changes them.": "Atta reads these calendars and never changes them.",
   "Atta records calls without joining them and writes summaries on your computer afterward.": "Atta records calls without joining them and writes summaries on your computer afterward.",
-  "Atta stores your meetings, notes and audio on this computer.": "Atta stores your meetings, notes and audio on this computer.",
   "Atta transcribes the call audio without joining the call.": "Atta transcribes the call audio without joining the call.",
   "Atta transcribes your voice.": "Atta transcribes your voice.",
   "Atta uses these words to spell names and terms in your transcripts and notes.": "Atta uses these words to spell names and terms in your transcripts and notes.",
@@ -430,5 +415,18 @@
   "The model on this computer": "The model on this computer",
   "The model on this computer, or an OpenAI-compatible service you bring yourself. Your meetings go to the service you choose.": "The model on this computer, or an OpenAI-compatible service you bring yourself. Your meetings go to the service you choose.",
   "The service answered.": "The service answered.",
-  "Write notes and summaries with": "Write notes and summaries with"
+  "Write notes and summaries with": "Write notes and summaries with",
+  "Choose a model": "Choose a model",
+  "Deepgram": "Deepgram",
+  "Fetch models": "Fetch models",
+  "Fetching models…": "Fetching models…",
+  "Its OpenAI-compatible base URL, like https://api.groq.com/openai/v1.": "Its OpenAI-compatible base URL, like https://api.groq.com/openai/v1.",
+  "OpenAI-compatible speech service": "OpenAI-compatible speech service",
+  "The languages you can pick depend on the transcription model chosen above.": "The languages you can pick depend on the transcription model chosen above.",
+  "The model name the service asks for, like whisper-large-v3.": "The model name the service asks for, like whisper-large-v3.",
+  "The service doesn't list its models. Type the model name yourself.": "The service doesn't list its models. Type the model name yourself.",
+  "The whisper model on this computer, or a transcription service you bring yourself. Your meetings' audio goes to the service you choose.": "The whisper model on this computer, or a transcription service you bring yourself. Your meetings' audio goes to the service you choose.",
+  "Transcribe with": "Transcribe with",
+  "Transcription": "Transcription",
+  "nova-3 hears the languages Atta offers and formats what it writes.": "nova-3 hears the languages Atta offers and formats what it writes."
 }

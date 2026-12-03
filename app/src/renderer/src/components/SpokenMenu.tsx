@@ -26,7 +26,9 @@ export const SpokenMenu = () => <SpokenPicker state={useSpoken()} />
  * language it is) and every language to pin instead, so none is guessed. Choosing counts for the recording going on
  * from its next words, and is remembered for the next ones. settings: the control in Settings, which opens downward.
  */
-export function SpokenPicker({ state: [spoken, pick], settings = false }: { state: ReturnType<typeof useSpoken>; settings?: boolean }) {
+export function SpokenPicker({ state: [spoken, pick], settings = false, codes }: { state: ReturnType<typeof useSpoken>; settings?: boolean
+  /** the languages the transcription provider's model can be told about (shared/spoken.ts): the picker offers only these */
+  codes?: readonly string[] }) {
   const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
   /** the list of languages is showing in place of the two choices */
   const [listing, setListing] = useState(false)
@@ -38,7 +40,7 @@ export function SpokenPicker({ state: [spoken, pick], settings = false }: { stat
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const ui = language()
-  const languages = useMemo(() => pickableLanguages(ui), [ui])
+  const languages = useMemo(() => pickableLanguages(ui).filter(l => !codes || codes.includes(l.code)), [ui, codes])
   const rows: Array<{ code: Spoken; name: string }> = [{ code: 'multi', name: t('Auto') }, ...languages]
 
   useEffect(() => {

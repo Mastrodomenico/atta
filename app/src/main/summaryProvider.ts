@@ -4,8 +4,9 @@ import type { ChatRequest, Engine } from './engine'
 import { loadSettings, updateSettings, type Settings } from './settings'
 
 // sealed like the calendar links (index.ts): the system keychain (safeStorage) where there is one, scrambled without
-const seal = (plain: string) => (safeStorage.isEncryptionAvailable() ? `k:${safeStorage.encryptString(plain).toString('base64')}` : `b:${Buffer.from(plain).toString('base64')}`)
-const open = (sealed: string) => (sealed.startsWith('k:') ? safeStorage.decryptString(Buffer.from(sealed.slice(2), 'base64'))
+// (shared with the transcription key, asr/remote.ts, which never sees the plain key either)
+export const sealKey = (plain: string) => (safeStorage.isEncryptionAvailable() ? `k:${safeStorage.encryptString(plain).toString('base64')}` : `b:${Buffer.from(plain).toString('base64')}`)
+export const openSealed = (sealed: string) => (sealed.startsWith('k:') ? safeStorage.decryptString(Buffer.from(sealed.slice(2), 'base64'))
   : sealed.startsWith('b:') ? Buffer.from(sealed.slice(2), 'base64').toString() : '')
 
 /** Settings → Summary → AI provider was switched to the remote service (a mode, not a working setup) */
@@ -15,7 +16,7 @@ export const summaryRemoteChosen = (s: Settings): boolean => s.summaryProvider =
 export function summaryRemoteConfig(s: Settings): RemoteConfig | undefined {
   if (!summaryRemoteChosen(s)) return undefined
   const baseUrl = s.summaryBaseUrl?.trim(), model = s.summaryModel?.trim()
-  const apiKey = s.summaryKey ? open(s.summaryKey) : ''
+  const apiKey = s.summaryKey ? openSealed(s.summaryKey) : ''
   return baseUrl && model && apiKey ? { baseUrl, model, apiKey } : undefined
 }
 
@@ -94,7 +95,7 @@ export function hookSummaryProvider(d: { file: string }) {
     if (provider === 'local' || provider === 'remote') patch.summaryProvider = provider
     if (typeof baseUrl === 'string') patch.summaryBaseUrl = baseUrl.trim().slice(0, 500) || undefined
     if (typeof model === 'string') patch.summaryModel = model.trim().slice(0, 200) || undefined
-    if (typeof apiKey === 'string') patch.summaryKey = apiKey ? seal(apiKey) : undefined
+    if (typeof apiKey === 'string') patch.summaryKey = apiKey ? sealKey(apiKey) : undefined
     if (!Object.keys(patch).length) return
     updateSettings(d.file, patch)
   })
@@ -103,7 +104,7 @@ export function hookSummaryProvider(d: { file: string }) {
     const s = loadSettings(d.file)
     const baseUrl = typeof o.baseUrl === 'string' && o.baseUrl.trim() ? o.baseUrl.trim() : s.summaryBaseUrl ?? ''
     const model = typeof o.model === 'string' && o.model.trim() ? o.model.trim() : s.summaryModel ?? ''
-    const apiKey = typeof o.apiKey === 'string' && o.apiKey ? o.apiKey : s.summaryKey ? open(s.summaryKey) : ''
+    const apiKey = typeof o.apiKey === 'string' && o.apiKey ? o.apiKey : s.summaryKey ? openSealed(s.summaryKey) : ''
     if (!baseUrl || !model || !apiKey) return { ok: false, error: 'The address, model and API key are all needed.' }
     try {
       const answer = await createRemoteLlm({ baseUrl, model, apiKey }).chat(

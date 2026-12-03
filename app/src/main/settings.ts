@@ -100,7 +100,15 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** the service's model name, as it asks for it */
   summaryModel?: string
   /** Ciphertext from Electron safeStorage (scrambled without a keychain). Never returned to the renderer. */
-  summaryKey?: string }
+  summaryKey?: string
+  /** where transcriptions come from: local whisper (the default), Deepgram, or an OpenAI-compatible STT service (asr/remote.ts) */
+  transcriptionProvider?: 'local' | 'deepgram' | 'openai'
+  /** the STT service's address, without the path (asr/remote.ts adds it); Deepgram needs none */
+  transcriptionBaseUrl?: string
+  /** the STT service's model name, as it asks for it */
+  transcriptionModel?: string
+  /** Ciphertext from Electron safeStorage (scrambled without a keychain). Never returned to the renderer. */
+  transcriptionKey?: string }
 
 /** "English only" unless Multi-language or another language was picked */
 export const spokenSetting = (s: Settings): Spoken => spokenOf(s.spoken)

@@ -50,7 +50,7 @@ describe('Mac text', () => {
   it('has a Windows and Linux sentence beside each one shown there', () => {
     for (const k of [
       'Everything stays on your computer.', 'Saved on this computer',
-      'Atta stores your meetings, notes and audio on this computer.', 'Apps on this computer can read your meetings, notes, transcripts and recordings. If an app uses an online AI, what it reads goes to that AI.',
+      'Apps on this computer can read your meetings, notes, transcripts and recordings. If an app uses an online AI, what it reads goes to that AI.',
       'Match Windows', 'Match my system', 'Open Atta when Windows starts', 'Open Atta when you log in',
       'Show Atta in the notification area', 'Show Atta in the tray', 'Show in File Explorer', 'Show in Files',
     ]) expect(keys).toContain(k)

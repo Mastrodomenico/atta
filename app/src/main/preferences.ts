@@ -1,6 +1,9 @@
 import { BrowserWindow, ipcMain, nativeTheme } from 'electron'
 import { BETA_FEATURES, betaOn, isBetaKey, type BetaKey } from '../shared/beta'
 import { detectsMeetings, includesRecordingCredit, loadSettings, localeOf, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting, transcriptionTimingSetting, summaryTimingSetting } from './settings'
+import type { Settings } from './settings'
+import { openSealed, sealKey } from './summaryProvider'
+import { listRemoteModels } from './remoteModels'
 import { systemLocale } from './locale'
 import { PERMISSION_KINDS, type PermissionKind, type Permissions } from './permissions'
 import { firstRunPlan, missing, nudge } from '../shared/onboarding'
@@ -65,7 +68,7 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     // what the Mac says, so a change in System Settings shows here
     // locale: every window (main, card, widget) shows the interface language
     // language: the one picked ('' is the Mac's); locale: the one in use; systemLocale: the Mac's, for the picker
-    return { detectMeetingsAutomatically: detectsMeetings(s), theme: s.theme ?? 'system', openAtLogin: d.loginOn(s.openAtLogin), showInMenuBar: visible.showInMenuBar, showNextMeeting: s.showNextMeeting !== false, showRecordingPill: visible.showRecordingPill, appVisibility: !visible.showInMenuBar ? 'dock' : visible.showInDock ? 'both' : 'menu-bar', language: isLocale(s.language) ? s.language : '', locale: localeOf(s, systemLocale()), systemLocale: systemLocale(), myName: s.myName?.trim() || d.macName(), macName: d.macName(), stopWhenCallEnds: stopsWhenCallEnds(s), recordingReminder: recordingReminderOn(s), liveTranscript: transcriptionTimingSetting(s) === 'live', transcriptionTiming: transcriptionTimingSetting(s), summaryTiming: summaryTimingSetting(s), includeRecordingCredit: includesRecordingCredit(s), beta: Object.fromEntries(BETA_FEATURES.map((f) => [f.key, betaOn(s, f.key)])) as Record<BetaKey, boolean>, keepRecordings: s.keepRecordings !== false, jargon: cleanJargon(s.jargon), spoken: spokenSetting(s), summaryLanguage: summaryLanguageSetting(s), summaryProvider: s.summaryProvider === 'remote' ? 'remote' : 'local', summaryBaseUrl: s.summaryBaseUrl ?? '', summaryModel: s.summaryModel ?? '', /** the API key itself never crosses to the renderer */ summaryKeySet: !!s.summaryKey }
+    return { detectMeetingsAutomatically: detectsMeetings(s), theme: s.theme ?? 'system', openAtLogin: d.loginOn(s.openAtLogin), showInMenuBar: visible.showInMenuBar, showNextMeeting: s.showNextMeeting !== false, showRecordingPill: visible.showRecordingPill, appVisibility: !visible.showInMenuBar ? 'dock' : visible.showInDock ? 'both' : 'menu-bar', language: isLocale(s.language) ? s.language : '', locale: localeOf(s, systemLocale()), systemLocale: systemLocale(), myName: s.myName?.trim() || d.macName(), macName: d.macName(), stopWhenCallEnds: stopsWhenCallEnds(s), recordingReminder: recordingReminderOn(s), liveTranscript: transcriptionTimingSetting(s) === 'live', transcriptionTiming: transcriptionTimingSetting(s), summaryTiming: summaryTimingSetting(s), includeRecordingCredit: includesRecordingCredit(s), beta: Object.fromEntries(BETA_FEATURES.map((f) => [f.key, betaOn(s, f.key)])) as Record<BetaKey, boolean>, keepRecordings: s.keepRecordings !== false, jargon: cleanJargon(s.jargon), spoken: spokenSetting(s), summaryLanguage: summaryLanguageSetting(s), summaryProvider: s.summaryProvider === 'remote' ? 'remote' : 'local', summaryBaseUrl: s.summaryBaseUrl ?? '', summaryModel: s.summaryModel ?? '', /** the API key itself never crosses to the renderer */ summaryKeySet: !!s.summaryKey , transcriptionProvider: s.transcriptionProvider ?? 'local', transcriptionBaseUrl: s.transcriptionBaseUrl ?? '', transcriptionModel: s.transcriptionModel ?? '', /** the STT API key itself never crosses to the renderer */ transcriptionKeySet: !!s.transcriptionKey }
   }
   ipcMain.handle('settings:get', read)
   ipcMain.handle('settings:detect-meetings', (_e, on: unknown) => {
@@ -115,6 +118,47 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     return true
   }
   ipcMain.handle('settings:transcription-timing', (_e, value: unknown) => { setTranscriptionTiming(value) })
+  // Settings → Transcription: the provider (local whisper, Deepgram, or an OpenAI-compatible STT service), its
+  // address and model, and its API key — sealed like the summary service's (summaryProvider.ts)
+  ipcMain.handle('settings:transcription-provider', (_e, v: unknown) => {
+    if (!v || typeof v !== 'object') return
+    const { provider, baseUrl, model, apiKey } = v as Record<string, unknown>
+    const patch: Partial<Settings> = {}
+    if (provider === 'local' || provider === 'deepgram' || provider === 'openai') patch.transcriptionProvider = provider
+    if (typeof baseUrl === 'string') patch.transcriptionBaseUrl = baseUrl.trim().slice(0, 500) || undefined
+    if (typeof model === 'string') patch.transcriptionModel = model.trim().slice(0, 200) || undefined
+    if (typeof apiKey === 'string') patch.transcriptionKey = apiKey ? sealKey(apiKey) : undefined
+    if (!Object.keys(patch).length) return
+    updateSettings(d.file, patch)
+  })
+  ipcMain.handle('settings:transcription-provider-test', async (_e, v: unknown): Promise<{ ok: boolean; error?: string }> => {
+    const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
+    const s = loadSettings(d.file)
+    const apiKey = typeof o.apiKey === 'string' && o.apiKey ? o.apiKey : s.transcriptionKey ? openSealed(s.transcriptionKey) : ''
+    const provider = (typeof o.provider === 'string' ? o.provider : s.transcriptionProvider) as 'deepgram' | 'openai'
+    if (provider !== 'deepgram' && provider !== 'openai') return { ok: true }
+    if (!apiKey) return { ok: false, error: 'The API key is needed.' }
+    const baseUrl = typeof o.baseUrl === 'string' && o.baseUrl.trim() ? o.baseUrl.trim() : s.transcriptionBaseUrl ?? ''
+    try {
+      if (provider === 'openai') {
+        if (!baseUrl) return { ok: false, error: 'The service address is needed.' }
+        const answer = await listRemoteModels({ baseUrl, apiKey })
+        return answer.ok ? { ok: true } : { ok: false, error: answer.error }
+      }
+      const res = await fetch('https://api.deepgram.com/v1/projects', { headers: { authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(15_000) })
+      return res.ok ? { ok: true } : { ok: false, error: `api.deepgram.com answered ${res.status}` }
+    } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) } }
+  })
+  // Settings → AI provider / Transcription: the models an OpenAI-compatible service offers (GET /v1/models)
+  ipcMain.handle('settings:models-list', async (_e, v: unknown): Promise<{ ok: boolean; models?: string[]; error?: string }> => {
+    const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
+    const s = loadSettings(d.file)
+    const apiKey = typeof o.apiKey === 'string' && o.apiKey ? o.apiKey : s.transcriptionKey ? openSealed(s.transcriptionKey) : s.summaryKey ? openSealed(s.summaryKey) : ''
+    const baseUrl = typeof o.baseUrl === 'string' && o.baseUrl.trim() ? o.baseUrl.trim() : s.transcriptionBaseUrl ?? s.summaryBaseUrl ?? ''
+    if (!baseUrl) return { ok: false, error: 'The service address is needed.' }
+    if (!apiKey) return { ok: false, error: 'The API key is needed.' }
+    return listRemoteModels({ baseUrl, apiKey })
+  })
   ipcMain.handle('settings:summary-timing', (_e, value: unknown) => { setSummaryTiming(value) })
   ipcMain.handle('settings:live-transcript', (_e, on: unknown) => {
     if (typeof on === 'boolean') setTranscriptionTiming(on ? 'live' : 'after-call')

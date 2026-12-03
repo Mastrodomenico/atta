@@ -322,6 +322,11 @@ const api: YogurtApi = {
     testSummaryProvider: (v) => ipcRenderer.invoke('settings:summary-provider-test', v),
     onLanguage: (cb) => { const f = (_e: unknown, locale: string) => cb(locale); ipcRenderer.on('settings:language', f); return () => { ipcRenderer.off('settings:language', f) } },
     setSpoken: (v) => ipcRenderer.invoke('settings:spoken', v),
+    /** Settings → Transcription: the provider (local whisper, Deepgram, or an OpenAI-compatible STT service), its address and model, and its API key */
+    setTranscriptionProvider: (v) => ipcRenderer.invoke('settings:transcription-provider', v),
+    testTranscriptionProvider: (v) => ipcRenderer.invoke('settings:transcription-provider-test', v),
+    /** the models an OpenAI-compatible service offers (Settings → AI provider / Transcription) */
+    listModels: (v) => ipcRenderer.invoke('settings:models-list', v),
   },
   search: { query: (q, folder, people) => ipcRenderer.invoke('search:query', q, folder, people), people: () => ipcRenderer.invoke('search:people') },
   folders: {
