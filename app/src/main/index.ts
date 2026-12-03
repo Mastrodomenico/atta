@@ -121,7 +121,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: AUDIO_SCHEME, privileges: { stan
 
 app.setName('Atta')
 // Windows shows notifications only for an app with this id (the installer's shortcut carries the same one, electron-builder appId)
-if (process.platform === 'win32') app.setAppUserModelId('so.atta.app')
+if (process.platform === 'win32') app.setAppUserModelId('app.atta.desktop')
 app.setPath('userData', userDataDir())
 // before anything goes online: a company's own HTTPS certificate, installed in the system, is trusted too (#115)
 const systemCerts = trustSystemCertificates()
